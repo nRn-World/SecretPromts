@@ -1,5 +1,22 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { PromptItem, INITIAL_PROMPTS, CATEGORIES as INITIAL_CATEGORIES } from '../data/initialPrompts';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { PromptItem, INITIAL_PROMPTS } from '../data/initialPrompts';
+import {
+  CANONICAL_CATEGORY_KEYS,
+  getCategoryByKey,
+  getCategorySlug,
+  SITE_NAME,
+  SITE_URL,
+} from '../data/taxonomy';
+import { getLocalDateString, getDateSortValue } from '../utils/date';
+import { findPromptBySlug, getPromptSlug, slugify } from '../utils/slug';
+import {
+  type AppRoute,
+  type LegalPageKey,
+  buildCanonicalUrl,
+  navigateTo,
+  parseRoute,
+} from '../utils/router';
+import { updateSeoMetadata } from '../utils/seo';
 import {
   subscribePrompts, addPrompt as addPromptFS, updatePrompt as updatePromptFS,
   deletePrompt as deletePromptFS, subscribeCategories,
@@ -11,9 +28,10 @@ import { useAuth } from './AuthContext';
 
 interface PromptContextType {
   prompts: PromptItem[];
-  addPrompt: (promptData: Omit<PromptItem, 'id' | 'createdAt'>) => void;
-  updatePrompt: (id: string, promptData: Partial<PromptItem>) => void;
-  deletePrompt: (id: string) => void;
+  isLoadingPrompts: boolean;
+  addPrompt: (promptData: Omit<PromptItem, 'id' | 'createdAt'>) => Promise<void>;
+  updatePrompt: (id: string, promptData: Partial<PromptItem>) => Promise<void>;
+  deletePrompt: (id: string) => Promise<void>;
   toggleFavorite: (id: string) => void;
   toggleLike: (id: string) => void;
   incrementView: (id: string) => void;
@@ -26,11 +44,18 @@ interface PromptContextType {
   setSelectedModel: (model: string) => void;
   selectedTag: string;
   setSelectedTag: (tag: string) => void;
+  selectedTier: 'all' | 'free' | 'premium';
+  setSelectedTier: (tier: 'all' | 'free' | 'premium') => void;
   sortBy: 'likes' | 'favorites' | 'newest' | 'top-users';
   setSortBy: (sort: 'likes' | 'favorites' | 'newest' | 'top-users') => void;
 
   activeTab: 'all' | 'favorites' | 'my-creations';
   setActiveTab: (tab: 'all' | 'favorites' | 'my-creations') => void;
+
+  route: AppRoute;
+  activeLegalPage: LegalPageKey | null;
+  openLegalPage: (page: LegalPageKey | null) => void;
+  goHome: () => void;
 
   filteredPrompts: PromptItem[];
   allTags: string[];
@@ -79,19 +104,29 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const { user, isAdmin, isAuthor } = useAuth();
 
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
-  const [categories, setCategoriesState] = useState<string[]>([...INITIAL_CATEGORIES]);
+  const [isLoadingPrompts, setIsLoadingPrompts] = useState(true);
+  const [categories, setCategoriesState] = useState<string[]>([...CANONICAL_CATEGORY_KEYS]);
   const [localFavorites, setLocalFavorites] = useState<Set<string>>(new Set());
   const [userLikes, setUserLikes] = useState<Set<string>>(new Set());
 
+  const [route, setRoute] = useState<AppRoute>(() => parseRoute());
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Alla');
+  const [selectedCategory, setSelectedCategoryState] = useState<string>(() => {
+    const initial = parseRoute();
+    return initial.type === 'category' ? initial.categoryKey : 'Alla';
+  });
   const [selectedModel, setSelectedModel] = useState('Alla');
   const [selectedTag, setSelectedTag] = useState('Alla');
+  const [selectedTier, setSelectedTier] = useState<'all' | 'free' | 'premium'>('all');
   const [sortBy, setSortBy] = useState<'likes' | 'favorites' | 'newest' | 'top-users'>('newest');
   const [activeTab, setActiveTab] = useState<'all' | 'favorites' | 'my-creations'>('all');
+  const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey | null>(() => {
+    const initial = parseRoute();
+    return initial.type === 'legal' ? initial.page : null;
+  });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [selectedPromptForDetail, setSelectedPromptForDetail] = useState<PromptItem | null>(null);
+  const [selectedPromptForDetail, setSelectedPromptState] = useState<PromptItem | null>(null);
   const [editingPrompt, setEditingPrompt] = useState<PromptItem | null>(null);
   const [isManageCategoriesOpen, setIsManageCategoriesOpen] = useState(false);
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
@@ -102,8 +137,147 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const openUserProfile = (uid: string) => setSelectedProfileUid(uid);
   const closeUserProfile = () => setSelectedProfileUid(null);
 
+  // Sync browser navigation (back/forward & programmatic navigateTo)
   useEffect(() => {
-    seedInitialData(INITIAL_PROMPTS, [...INITIAL_CATEGORIES]);
+    const handlePopState = () => {
+      const next = parseRoute();
+      setRoute(next);
+      if (next.type === 'category') {
+        setSelectedCategoryState(next.categoryKey);
+        setSelectedPromptState(null);
+        setActiveLegalPage(null);
+      } else if (next.type === 'legal') {
+        setActiveLegalPage(next.page);
+        setSelectedPromptState(null);
+      } else if (next.type === 'home') {
+        setSelectedCategoryState('Alla');
+        setSelectedPromptState(null);
+        setActiveLegalPage(null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Resolve direct /prompt/<slug> URLs once prompts are loaded
+  useEffect(() => {
+    if (route.type !== 'prompt' || prompts.length === 0) return;
+    const match = findPromptBySlug(route.slug, prompts);
+    if (match) {
+      setSelectedPromptState(match);
+      setActiveLegalPage(null);
+    }
+  }, [route, prompts]);
+
+  const setSelectedPromptForDetail = useCallback((prompt: PromptItem | null) => {
+    setSelectedPromptState(prompt);
+    if (prompt) {
+      const slug = getPromptSlug(prompt, prompts);
+      navigateTo({ type: 'prompt', slug });
+    } else if (selectedCategory !== 'Alla') {
+      const catSlug = getCategorySlug(selectedCategory);
+      if (catSlug) {
+        navigateTo({ type: 'category', slug: catSlug, categoryKey: selectedCategory });
+      } else {
+        navigateTo({ type: 'home' });
+      }
+    } else {
+      navigateTo({ type: 'home' });
+    }
+  }, [prompts, selectedCategory]);
+
+  const setSelectedCategory = useCallback((category: string) => {
+    setSelectedCategoryState(category);
+    setActiveLegalPage(null);
+    if (category === 'Alla') {
+      navigateTo({ type: 'home' });
+    } else {
+      const slug = getCategorySlug(category);
+      if (slug) {
+        navigateTo({ type: 'category', slug, categoryKey: category });
+      }
+    }
+  }, []);
+
+  const openLegalPage = useCallback((page: LegalPageKey | null) => {
+    setActiveLegalPage(page);
+    if (page) {
+      navigateTo({ type: 'legal', page });
+    } else if (selectedCategory !== 'Alla') {
+      const catSlug = getCategorySlug(selectedCategory);
+      navigateTo(catSlug ? { type: 'category', slug: catSlug, categoryKey: selectedCategory } : { type: 'home' });
+    } else {
+      navigateTo({ type: 'home' });
+    }
+  }, [selectedCategory]);
+
+  const goHome = useCallback(() => {
+    setSelectedCategoryState('Alla');
+    setSelectedModel('Alla');
+    setSelectedTag('Alla');
+    setSelectedTier('all');
+    setSearchQuery('');
+    setActiveTab('all');
+    setSelectedPromptState(null);
+    setActiveLegalPage(null);
+    navigateTo({ type: 'home' });
+  }, []);
+
+  // Update dynamic SEO title, description, canonical & Open Graph tags
+  useEffect(() => {
+    if (selectedPromptForDetail) {
+      const slug = getPromptSlug(selectedPromptForDetail, prompts);
+      const ogImg = selectedPromptForDetail.imageUrl?.startsWith('http')
+        ? selectedPromptForDetail.imageUrl
+        : `${SITE_URL}/og/${slug}.jpg`;
+      updateSeoMetadata({
+        title: `${selectedPromptForDetail.title} — ${selectedPromptForDetail.model} AI Prompt`,
+        description:
+          selectedPromptForDetail.description ||
+          `Copy this tested ${selectedPromptForDetail.model} prompt in ${selectedPromptForDetail.category} with reference image on ${SITE_NAME}.`,
+        canonicalUrl: buildCanonicalUrl({ type: 'prompt', slug }),
+        ogImage: ogImg,
+        ogType: 'article',
+      });
+      return;
+    }
+
+    if (activeLegalPage) {
+      const legalTitles: Record<LegalPageKey, string> = {
+        privacy: 'Privacy Policy',
+        terms: 'Terms of Use',
+        dmca: 'Report Content & DMCA Policy',
+        contact: 'Contact SecretPrompts',
+      };
+      updateSeoMetadata({
+        title: legalTitles[activeLegalPage],
+        description: `${legalTitles[activeLegalPage]} for ${SITE_NAME} — AI prompt gallery.`,
+        canonicalUrl: buildCanonicalUrl({ type: 'legal', page: activeLegalPage }),
+      });
+      return;
+    }
+
+    if (selectedCategory !== 'Alla') {
+      const catMeta = getCategoryByKey(selectedCategory);
+      if (catMeta) {
+        updateSeoMetadata({
+          title: catMeta.seoTitle,
+          description: catMeta.seoDescription,
+          canonicalUrl: buildCanonicalUrl({ type: 'category', slug: catMeta.slug, categoryKey: catMeta.key }),
+        });
+        return;
+      }
+    }
+
+    updateSeoMetadata({
+      title: 'SecretPrompts — Tested AI Image Prompts with Reference Results',
+      description: 'Browse tested AI prompts with reference images for Midjourney, ChatGPT, Gemini & DALL-E. Filter by category or model and copy any prompt with one click.',
+      canonicalUrl: buildCanonicalUrl({ type: 'home' }),
+    });
+  }, [selectedPromptForDetail, activeLegalPage, selectedCategory, prompts]);
+
+  useEffect(() => {
+    seedInitialData(INITIAL_PROMPTS, [...CANONICAL_CATEGORY_KEYS]);
   }, []);
 
   useEffect(() => {
@@ -115,6 +289,7 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         likesCount: p.likesCount ?? 0,
         viewCount: viewCounts[p.id] ?? p.viewCount ?? 0,
       })));
+      setIsLoadingPrompts(false);
     });
     return unsub;
   }, [localFavorites, userLikes, viewCounts]);
@@ -122,7 +297,7 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const unsub = subscribeCategories((list) => {
       if (list && list.length > 0) {
-        const merged = Array.from(new Set([...INITIAL_CATEGORIES, ...list]));
+        const merged = Array.from(new Set([...CANONICAL_CATEGORY_KEYS, ...list]));
         setCategoriesState(merged);
       }
     });
@@ -172,22 +347,27 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       p.id === id ? { ...p, viewCount: (p.viewCount ?? 0) + 1 } : p
     ));
     if (selectedPromptForDetail?.id === id) {
-      setSelectedPromptForDetail(prev => prev ? { ...prev, viewCount: (prev.viewCount ?? 0) + 1 } : null);
+      setSelectedPromptState(prev => prev ? { ...prev, viewCount: (prev.viewCount ?? 0) + 1 } : null);
     }
   };
 
   const addPrompt = async (promptData: Omit<PromptItem, 'id' | 'createdAt'>) => {
     setIsSaving(true);
-    const data: Omit<PromptItem, 'id'> = {
-      ...promptData,
-      createdAt: new Date().toISOString().split('T')[0],
-      isCustom: true,
-      variables: promptData.variables?.length ? promptData.variables : extractVariables(promptData.promptText),
-      authorId: user.isGuest ? undefined : user.id,
-      authorName: user.isGuest ? undefined : user.displayName,
-    };
-    await addPromptFS(data);
-    setIsSaving(false);
+    try {
+      const data: Omit<PromptItem, 'id'> = {
+        ...promptData,
+        slug: promptData.slug ? slugify(promptData.slug) : slugify(promptData.title),
+        tier: promptData.tier ?? 'free',
+        createdAt: getLocalDateString(),
+        isCustom: true,
+        variables: promptData.variables?.length ? promptData.variables : extractVariables(promptData.promptText),
+        authorId: user.isGuest ? undefined : user.id,
+        authorName: user.isGuest ? undefined : user.displayName,
+      };
+      await addPromptFS(data);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const updatePrompt = async (id: string, promptData: Partial<PromptItem>) => {
@@ -195,9 +375,12 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (data.promptText) {
       data.variables = extractVariables(data.promptText);
     }
+    if (data.title && !data.slug) {
+      data.slug = slugify(data.title);
+    }
     await updatePromptFS(id, data);
     if (selectedPromptForDetail?.id === id) {
-      setSelectedPromptForDetail(prev => prev ? { ...prev, ...data } : null);
+      setSelectedPromptState(prev => prev ? { ...prev, ...data } : null);
     }
   };
 
@@ -217,7 +400,7 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem('secret_prompts_favorites_v3', JSON.stringify([...next]));
       // Sync selectedPromptForDetail
       if (selectedPromptForDetail?.id === id) {
-        setSelectedPromptForDetail(prev => prev ? { ...prev, isFavorite: !wasFav } : null);
+        setSelectedPromptState(prev => prev ? { ...prev, isFavorite: !wasFav } : null);
       }
       return next;
     });
@@ -238,7 +421,7 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     // Sync selectedPromptForDetail
     if (selectedPromptForDetail?.id === id) {
-      setSelectedPromptForDetail(prev => prev ? {
+      setSelectedPromptState(prev => prev ? {
         ...prev,
         isLiked: !wasLiked,
         likesCount: (prev.likesCount ?? 0) + (wasLiked ? -1 : 1)
@@ -319,41 +502,46 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (activeTab === 'favorites' && !p.isFavorite) return false;
       if (activeTab === 'my-creations' && (!p.isCustom || (p.authorId && p.authorId !== user.id))) return false;
       if (selectedCategory !== 'Alla' && p.category !== selectedCategory) return false;
-      if (selectedModel !== 'Alla' && p.model !== selectedModel) return false;
-      if (selectedTag !== 'Alla' && !p.tags.includes(selectedTag)) return false;
+      if (selectedModel !== 'Alla' && !p.model.toLowerCase().includes(selectedModel.toLowerCase())) return false;
+      if (selectedTag !== 'Alla' && !p.tags?.some(t => t.toLowerCase() === selectedTag.toLowerCase())) return false;
+      const promptTier = p.tier ?? 'free';
+      if (selectedTier !== 'all' && promptTier !== selectedTier) return false;
 
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase();
         const matchesTitle = p.title.toLowerCase().includes(q);
-        const matchesDesc = p.description.toLowerCase().includes(q);
+        const matchesDesc = (p.description || '').toLowerCase().includes(q);
         const matchesPrompt = p.promptText.toLowerCase().includes(q);
-        const matchesTags = p.tags.some(t => t.toLowerCase().includes(q));
+        const matchesTags = (p.tags || []).some(t => t.toLowerCase().includes(q));
         if (!matchesTitle && !matchesDesc && !matchesPrompt && !matchesTags) return false;
       }
 
       return true;
     }).sort((a, b) => {
-      if (sortBy === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sortBy === 'newest') return getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt);
       else if (sortBy === 'likes') return (b.likesCount ?? 0) - (a.likesCount ?? 0);
       else if (sortBy === 'favorites') return (b.favoritesCount ?? 0) - (a.favoritesCount ?? 0);
       else if (sortBy === 'top-users') {
-        // Sort by how many prompts the author has shared (most prolific user first)
         const aCount = a.authorId ? (authorPromptCounts[a.authorId] ?? 0) : 0;
         const bCount = b.authorId ? (authorPromptCounts[b.authorId] ?? 0) : 0;
         return bCount - aCount;
       }
       return 0;
     });
-  }, [prompts, searchQuery, selectedCategory, selectedModel, selectedTag, sortBy, activeTab]);
+  }, [prompts, searchQuery, selectedCategory, selectedModel, selectedTag, selectedTier, sortBy, activeTab, authorPromptCounts, user.id]);
 
   const exportPrompts = () => {
     const dataStr = JSON.stringify({ prompts, categories }, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
-    const exportFileDefaultName = `secret-prompts-backup-${new Date().toISOString().split('T')[0]}.json`;
+    const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const exportFileDefaultName = `secret-prompts-backup-${getLocalDateString()}.json`;
     const linkElement = document.createElement('a');
-    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('href', url);
     linkElement.setAttribute('download', exportFileDefaultName);
+    document.body.appendChild(linkElement);
     linkElement.click();
+    document.body.removeChild(linkElement);
+    URL.revokeObjectURL(url);
   };
 
   const importPrompts = (jsonString: string) => {
@@ -384,10 +572,12 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <PromptContext.Provider
       value={{
-        prompts, addPrompt, updatePrompt, deletePrompt, toggleFavorite, toggleLike, incrementView,
+        prompts, isLoadingPrompts, addPrompt, updatePrompt, deletePrompt, toggleFavorite, toggleLike, incrementView,
         searchQuery, setSearchQuery, selectedCategory, setSelectedCategory,
         selectedModel, setSelectedModel, selectedTag, setSelectedTag,
+        selectedTier, setSelectedTier,
         sortBy, setSortBy, activeTab, setActiveTab,
+        route, activeLegalPage, openLegalPage, goHome,
         filteredPrompts, allTags, totalPrompts, totalAuthors, totalLikes, exportPrompts, importPrompts,
         isCreateModalOpen, setIsCreateModalOpen,
         selectedPromptForDetail, setSelectedPromptForDetail,

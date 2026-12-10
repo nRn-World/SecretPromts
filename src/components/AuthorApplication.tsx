@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle, CheckCircle2, Clock, ImagePlus, Link, LogIn, Mail, Send, Sparkles, User, X
+  AlertCircle, CheckCircle2, ImagePlus, Link, LogIn, Send, Sparkles, User, X
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { submitApplication, checkAuthorApplicationEligibility } from '../firebase/firestore';
+import { submitApplication, checkAuthorApplicationEligibility, type AuthorApplicationEligibility } from '../firebase/firestore';
 import { compressApplicationExampleImage } from '../firebase/storage';
 
 type ApplicationStatus = 'idle' | 'sending' | 'success' | 'error';

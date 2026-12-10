@@ -1,10 +1,11 @@
 import React from 'react';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
-import { MODELS } from '../data/initialPrompts';
+import { CANONICAL_CATEGORIES, CANONICAL_MODELS, getCategorySlug } from '../data/taxonomy';
+import { buildAppPath } from '../utils/router';
 import { 
   Settings, Key, Clock, ThumbsUp, Star, Sparkles, Users, 
-  Layers, Cpu, RotateCcw 
+  Layers, Cpu, RotateCcw, Crown 
 } from 'lucide-react';
 import { showToast } from './Toast';
 
@@ -85,29 +86,29 @@ export const Filters: React.FC = () => {
     isAdmin,
     setIsManageCategoriesOpen,
     setIsAdminLoginOpen,
-    logoutAdmin,
-    categories,
     selectedCategory,
     setSelectedCategory,
     selectedModel,
     setSelectedModel,
+    selectedTier,
+    setSelectedTier,
+    goHome,
   } = usePrompts();
 
   // Settings translations fallback
   const lang = LOCAL_TRANSLATIONS[language] ? language : 'en';
   const txt = LOCAL_TRANSLATIONS[lang];
 
-  const hasActiveFilters = selectedCategory !== 'Alla' || selectedModel !== 'Alla';
+  const hasActiveFilters = selectedCategory !== 'Alla' || selectedModel !== 'Alla' || selectedTier !== 'all';
   const handleResetFilters = () => {
-    setSelectedCategory('Alla');
-    setSelectedModel('Alla');
+    goHome();
     showToast(language === 'sv' ? 'Filter återställda!' : 'Filters reset!', 'info');
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       {/* Redesigned Card Container */}
-      <div className="relative bg-zinc-900/40 border border-zinc-800/80 backdrop-blur rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col gap-6 md:gap-8 overflow-hidden">
+      <div className="relative bg-zinc-900/50 border border-zinc-800/80 backdrop-blur rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl flex flex-col gap-5 sm:gap-7 overflow-hidden">
         
         {/* Glow Effects */}
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-purple-500/10 blur-[80px] rounded-full pointer-events-none" />
@@ -164,76 +165,114 @@ export const Filters: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider">{t('sortBy')}</span>
           </div>
 
-          <div className="flex items-center gap-[10rem] flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
             {SORT_OPTIONS.map(({ key, icon: Icon, gradient, glowColor, border, labelKey }) => {
               const active = sortBy === key;
               return (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => setSortBy(key)}
                   className={`
-                    relative flex items-center gap-2.5 px-5 py-2.5 rounded-2xl text-xs font-extrabold
-                    border transition-all duration-300 select-none whitespace-nowrap shadow-sm
+                    relative flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-extrabold
+                    border transition-all duration-200 select-none whitespace-nowrap shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500/60
                     ${active
-                      ? `bg-gradient-to-r ${gradient} ${border} text-white scale-105`
+                      ? `bg-gradient-to-r ${gradient} ${border} text-white`
                       : 'bg-zinc-950/80 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-white hover:bg-zinc-900/80'
                     }
                   `}
                   style={active ? {
-                    boxShadow: `0 0 20px 2px ${glowColor}, 0 2px 8px rgba(0,0,0,0.4)`,
+                    boxShadow: `0 0 18px 1px ${glowColor}, 0 2px 8px rgba(0,0,0,0.4)`,
                   } : undefined}
                 >
                   <Icon
-                    className={`w-4 h-4 transition-all duration-300 ${
-                      active ? 'text-white scale-110' : 'text-zinc-500'
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-all duration-200 ${
+                      active ? 'text-white' : 'text-zinc-500'
                     }`}
                   />
                   <span>
                     {key === 'top-users' ? txt.topUsers : t(labelKey)}
                   </span>
-
-                  {/* Animated ring on active */}
-                  {active && (
-                    <span
-                      className={`absolute inset-0 rounded-2xl ring-1 ${border} opacity-40 animate-ping pointer-events-none`}
-                      style={{ animationDuration: '2.5s' }}
-                    />
-                  )}
                 </button>
               );
             })}
+
+            {/* Access Tier filter (Free / Premium monetization readiness) */}
+            <div className="flex items-center gap-1.5 sm:ml-auto bg-zinc-950/80 p-1 rounded-xl border border-zinc-800/80">
+              {(['all', 'free', 'premium'] as const).map((tierKey) => (
+                <button
+                  key={tierKey}
+                  type="button"
+                  onClick={() => setSelectedTier(tierKey)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                    selectedTier === tierKey
+                      ? tierKey === 'premium'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                        : 'bg-zinc-800 text-white border border-zinc-700'
+                      : 'text-zinc-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  {tierKey === 'premium' && <Crown className="w-3 h-3" />}
+                  <span>
+                    {tierKey === 'all'
+                      ? (language === 'sv' ? 'Alla' : 'All')
+                      : tierKey === 'free'
+                      ? (language === 'sv' ? 'Gratis' : 'Free')
+                      : 'Premium'}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* ─── ROW 2: CATEGORIES (Filter pill selector) ─── */}
+        {/* ─── ROW 2: CATEGORIES (Canonical SEO Category Links) ─── */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-zinc-400">
             <Layers className="w-4 h-4 text-theme-accent" />
             <span className="text-xs font-bold uppercase tracking-wider">{txt.categories}</span>
           </div>
 
-          {/* All categories visible */}
-          <div className="flex flex-wrap gap-2.5">
-            {categories.map(cat => {
-              const active = selectedCategory === cat;
-              const label = categoryLabel(cat);
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={buildAppPath({ type: 'home' })}
+              onClick={(e) => {
+                e.preventDefault();
+                setSelectedCategory('Alla');
+              }}
+              className={`
+                px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-purple-500/60
+                ${selectedCategory === 'Alla'
+                  ? 'bg-theme-gradient border-transparent text-white shadow-md shadow-purple-500/15'
+                  : 'bg-zinc-950/80 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-white hover:bg-zinc-900/80'
+                }
+              `}
+            >
+              {categoryLabel('Alla')}
+            </a>
+
+            {CANONICAL_CATEGORIES.map(cat => {
+              const active = selectedCategory === cat.key;
+              const label = language === 'sv' ? cat.svName : cat.enName;
+              const slug = getCategorySlug(cat.key) ?? cat.slug;
               return (
-                <button
-                  key={cat}
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    showToast(language === 'sv' ? `Filtrerar efter kategori: ${label}` : `Filtering by category: ${label}`, 'info');
+                <a
+                  key={cat.key}
+                  href={buildAppPath({ type: 'category', slug, categoryKey: cat.key })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSelectedCategory(cat.key);
                   }}
                   className={`
-                    px-4.5 py-2.5 rounded-2xl text-xs font-bold border transition-all duration-300 select-none whitespace-nowrap
+                    px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-purple-500/60
                     ${active
-                      ? 'bg-theme-gradient border-transparent text-white shadow-lg shadow-purple-500/10 scale-105'
+                      ? 'bg-theme-gradient border-transparent text-white shadow-md shadow-purple-500/15'
                       : 'bg-zinc-950/80 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-white hover:bg-zinc-900/80'
                     }
                   `}
                 >
                   {label}
-                </button>
+                </a>
               );
             })}
           </div>
@@ -246,16 +285,14 @@ export const Filters: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider">{txt.models}</span>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            {/* Added "Alla" option for models */}
+          <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => {
-                setSelectedModel('Alla');
-              }}
+              type="button"
+              onClick={() => setSelectedModel('Alla')}
               className={`
-                px-4.5 py-2.5 rounded-2xl text-xs font-bold border transition-all duration-300 select-none whitespace-nowrap
+                px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-purple-500/60
                 ${selectedModel === 'Alla'
-                  ? 'bg-theme-gradient border-transparent text-white shadow-lg shadow-purple-500/10 scale-105'
+                  ? 'bg-theme-gradient border-transparent text-white shadow-md shadow-purple-500/15'
                   : 'bg-zinc-950/80 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-white hover:bg-zinc-900/80'
                 }
               `}
@@ -263,19 +300,17 @@ export const Filters: React.FC = () => {
               {language === 'sv' ? 'Alla modeller' : 'All models'}
             </button>
 
-            {MODELS.map(model => {
+            {CANONICAL_MODELS.map(model => {
               const active = selectedModel === model;
               return (
                 <button
                   key={model}
-                  onClick={() => {
-                    setSelectedModel(model);
-                    showToast(language === 'sv' ? `Filtrerar efter modell: ${model}` : `Filtering by model: ${model}`, 'info');
-                  }}
+                  type="button"
+                  onClick={() => setSelectedModel(model)}
                   className={`
-                    px-4.5 py-2.5 rounded-2xl text-xs font-bold border transition-all duration-300 select-none whitespace-nowrap
+                    px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 select-none whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-purple-500/60
                     ${active
-                      ? 'bg-theme-gradient border-transparent text-white shadow-lg shadow-purple-500/10 scale-105'
+                      ? 'bg-theme-gradient border-transparent text-white shadow-md shadow-purple-500/15'
                       : 'bg-zinc-950/80 border-zinc-800/80 text-zinc-300 hover:border-zinc-700 hover:text-white hover:bg-zinc-900/80'
                     }
                   `}

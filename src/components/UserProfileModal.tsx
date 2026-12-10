@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   X, User, Heart, Sparkles, Grid3X3, UserPlus, UserCheck, UserMinus,
-  Star, StarOff, Layers, Clock, Eye, ThumbsUp, Send, Camera,
+  Star, Layers, Clock, Eye, ThumbsUp, Send, Camera,
   AlertTriangle, Ban, Trash2, Shield
 } from 'lucide-react';
 import { usePrompts } from '../context/PromptContext';
