@@ -6,6 +6,7 @@ export interface PromptVariable {
 
 export interface PromptItem {
   id: string;
+  slug?: string;
   title: string;
   description: string;
   promptText: string;
@@ -18,6 +19,7 @@ export interface PromptItem {
   aspectRatio: string;
   seed?: string;
   createdAt: string;
+  tier?: 'free' | 'premium';
   isCustom?: boolean;
   isFavorite?: boolean;
   isLiked?: boolean;
@@ -219,6 +221,7 @@ export const MODELS = [
 
 export const CATEGORIES = [
   'Alla',
+  'Porträtt',
   'Landskap & Natur',
   'Arkitektur',
   'Logotyper & Ikoner',

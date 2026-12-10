@@ -1,99 +1,150 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Download, ShieldAlert, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { usePrompts } from '../context/PromptContext';
+import { CANONICAL_CATEGORIES, OWNER_EMAIL } from '../data/taxonomy';
+import { buildAppPath } from '../utils/router';
+import { showToast } from './Toast';
 import logoImg from '../../logo/SP-no-bg.png';
 
+const FEATURED_SLUGS = ['portraits', 'fantasy', 'landscapes', 'digital-art', '3d-anime'];
+
 export const Footer: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { setSelectedCategory, openLegalPage, exportPrompts, goHome } = usePrompts();
+  const isSv = language === 'sv';
+
+  const featuredCategories = CANONICAL_CATEGORIES.filter((c) =>
+    FEATURED_SLUGS.includes(c.slug)
+  );
+
+  const handleExport = () => {
+    exportPrompts();
+    showToast(isSv ? 'JSON-backup exporterad!' : 'JSON backup exported!', 'success');
+  };
 
   return (
     <footer className="border-t border-zinc-800/60 bg-zinc-950 py-12 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
           {/* Col 1: Brand */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
+          <div className="sm:col-span-2 space-y-4">
+            <a
+              href={buildAppPath({ type: 'home' })}
+              onClick={(e) => {
+                e.preventDefault();
+                goHome();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-purple-500/60 rounded-lg"
+            >
               <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 p-0.5">
                 <div className="flex items-center justify-center w-full h-full bg-zinc-950 rounded-[6px] overflow-hidden p-0.5">
                   <img src={logoImg} alt="SecretPrompts Logo" className="w-full h-full object-contain" />
                 </div>
               </div>
               <span className="font-black text-base tracking-tight text-white">SecretPrompts</span>
-            </div>
-            
+            </a>
+
             <p className="text-xs text-zinc-400 max-w-sm leading-relaxed">
               {t('footerDescription')}
             </p>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span>{t('vaultSecure')}</span>
               </div>
+              <a
+                href={`mailto:${OWNER_EMAIL}?subject=${encodeURIComponent('[SecretPrompts DMCA / Content Report]')}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-[10px] font-bold border border-zinc-800 transition-colors"
+              >
+                <Mail className="w-3 h-3 text-amber-400" />
+                <span>{OWNER_EMAIL}</span>
+              </a>
             </div>
           </div>
 
-          {/* Col 2: Navigation */}
+          {/* Col 2: Category Landing Pages */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">{t('explore')}</h4>
             <ul className="space-y-2 text-xs text-zinc-400">
-              <li>
-                <a href="#galleriet" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('premiumAiGallery')}
-                </a>
-              </li>
-              <li>
-                <a href="#modeller" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('midjourneyPrompts')}
-                </a>
-              </li>
-              <li>
-                <a href="#dalle" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('dalleTemplates')}
-                </a>
-              </li>
-              <li>
-                <a href="#stablediffusion" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('stableDiffusion')}
-                </a>
-              </li>
+              {featuredCategories.map((cat) => (
+                <li key={cat.slug}>
+                  <a
+                    href={buildAppPath({ type: 'category', slug: cat.slug, categoryKey: cat.key })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setSelectedCategory(cat.key);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="hover:text-white transition-colors"
+                  >
+                    {isSv ? cat.svName : cat.enName}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Col 3: Legal & Info */}
+          {/* Col 3: Trust, Legal & Tools */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">{t('information')}</h4>
             <ul className="space-y-2 text-xs text-zinc-400">
               <li>
-                <a href="#integritet" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('privacySecurity')}
+                <a
+                  href={buildAppPath({ type: 'legal', page: 'dmca' })}
+                  onClick={(e) => { e.preventDefault(); openLegalPage('dmca'); }}
+                  className="inline-flex items-center gap-1.5 hover:text-amber-300 transition-colors font-semibold text-zinc-300"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{isSv ? 'Rapportera / DMCA' : 'Report / DMCA'}</span>
                 </a>
               </li>
               <li>
-                <a href="#export" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('jsonExportImport')}
+                <a
+                  href={buildAppPath({ type: 'legal', page: 'privacy' })}
+                  onClick={(e) => { e.preventDefault(); openLegalPage('privacy'); }}
+                  className="hover:text-white transition-colors"
+                >
+                  {isSv ? 'Integritetspolicy' : 'Privacy Policy'}
                 </a>
               </li>
               <li>
-                <a href="#anvandarvillkor" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('terms')}
+                <a
+                  href={buildAppPath({ type: 'legal', page: 'terms' })}
+                  onClick={(e) => { e.preventDefault(); openLegalPage('terms'); }}
+                  className="hover:text-white transition-colors"
+                >
+                  {isSv ? 'Användarvillkor' : 'Terms of Use'}
                 </a>
               </li>
               <li>
-                <a href="#kontakt" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-                  {t('helpSupport')}
+                <a
+                  href={buildAppPath({ type: 'legal', page: 'contact' })}
+                  onClick={(e) => { e.preventDefault(); openLegalPage('contact'); }}
+                  className="hover:text-white transition-colors"
+                >
+                  {isSv ? 'Kontakt' : 'Contact'}
                 </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  className="inline-flex items-center gap-1.5 hover:text-white transition-colors text-left"
+                >
+                  <Download className="w-3.5 h-3.5 text-purple-400" />
+                  <span>{isSv ? 'Exportera JSON-backup' : 'Export JSON Backup'}</span>
+                </button>
               </li>
             </ul>
           </div>
-
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-zinc-500 text-center sm:text-left">
             &copy; {new Date().getFullYear()} SecretPrompts. {t('footerRights')}
           </p>
           <div className="flex items-center gap-1 text-[10px] text-zinc-500">
@@ -102,7 +153,6 @@ export const Footer: React.FC = () => {
             <span>React &amp; Tailwind CSS</span>
           </div>
         </div>
-
       </div>
     </footer>
   );

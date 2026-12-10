@@ -26,7 +26,8 @@ export const Header: React.FC = () => {
     prompts,
     isAdmin,
     isAuthor,
-    openUserProfile
+    openUserProfile,
+    goHome,
   } = usePrompts();
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
@@ -67,22 +68,22 @@ export const Header: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
       <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
           
           {/* Logo */}
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('all')}>
-            <div className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 p-0.5 shadow-lg shadow-purple-500/10">
+          <div className="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0" onClick={goHome}>
+            <div className="relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 p-0.5 shadow-lg shadow-purple-500/10">
               <div className="flex items-center justify-center w-full h-full bg-zinc-950 rounded-[10px] overflow-hidden p-1">
                 <img src={logoImg} alt="SecretPrompts Logo" className="w-full h-full object-contain" />
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-lg tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-300 to-white animate-shimmer bg-[length:200%_100%]">
+                <span className="font-black text-base sm:text-lg tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-300 to-white animate-shimmer bg-[length:200%_100%] truncate">
                   SecretPrompts
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 font-medium">{t('brandSubtitle')}</p>
+              <p className="hidden sm:block text-xs text-zinc-400 font-medium truncate">{t('brandSubtitle')}</p>
             </div>
           </div>
 
@@ -211,7 +212,7 @@ export const Header: React.FC = () => {
                             </div>
                             <div className="text-xs text-zinc-300">
                               {n.type === 'like' ? (
-                                 <>{n.fromUid ? <button type="button" onClick={() => { setIsNotifOpen(false); openUserProfile(n.fromUid); }} className="font-bold text-white hover:text-purple-400 transition-colors">{n.fromName}</button> : <span className="font-bold text-white">{n.fromName}</span>} gillade din prompt "{n.promptTitle}".</>
+                                 <>{n.fromUid ? <button type="button" onClick={() => { setIsNotifOpen(false); if (n.fromUid) openUserProfile(n.fromUid); }} className="font-bold text-white hover:text-purple-400 transition-colors">{n.fromName}</button> : <span className="font-bold text-white">{n.fromName}</span>} gillade din prompt "{n.promptTitle}".</>
                                 ) : n.type === 'warning' ? (
                                  <span><span className="font-bold text-amber-400">Varning!</span> Admin har skickat ett meddelande till dig. <span className="text-purple-400">Klicka för att läsa.</span></span>
                                ) : n.type === 'admin_news' ? (

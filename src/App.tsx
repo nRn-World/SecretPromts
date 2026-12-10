@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { CategoryLandingHeader } from './components/CategoryLandingHeader';
 import { Filters } from './components/Filters';
 import { PromptGrid } from './components/PromptGrid';
 import { CreatePromptModal } from './components/CreatePromptModal';
@@ -15,6 +16,7 @@ import { EditPromptModal } from './components/EditPromptModal';
 import { AuthorApplication } from './components/AuthorApplication';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
+import { LegalModal } from './components/LegalModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ParticleBackground } from './components/ParticleBackground';
 import { ToastContainer } from './components/Toast';
@@ -52,6 +54,7 @@ export default function App() {
 
               {/* Main interactive content */}
               <main className="flex-1">
+                <CategoryLandingHeader />
                 <Hero />
                 <Filters />
                 <PromptGrid />
@@ -61,6 +64,7 @@ export default function App() {
               {/* Modals */}
               <CreatePromptModal />
               <PromptDetailModal />
+              <LegalModal />
               <AuthModal />
               <AdminLoginModal />
               <ManageCategoriesModal />

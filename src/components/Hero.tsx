@@ -1,16 +1,24 @@
 import React from 'react';
-import { Search, Sparkles, Image as ImageIcon, Copy, Cpu } from 'lucide-react';
+import { Search, Sparkles, Image as ImageIcon, Copy, Cpu, ArrowDown } from 'lucide-react';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { StatsCounter } from './StatsCounter';
 import { Marquee } from './Marquee';
 
 export const Hero: React.FC = () => {
-  const { searchQuery, setSearchQuery } = usePrompts();
-  const { t } = useLanguage();
+  const { searchQuery, setSearchQuery, selectedCategory } = usePrompts();
+  const { t, language } = useLanguage();
+
+  if (selectedCategory !== 'Alla') return null;
+
+  const isSv = language === 'sv';
+
+  const scrollToGallery = () => {
+    document.getElementById('prompt-gallery')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
-    <div className="relative overflow-hidden py-10 md:py-16 border-b border-zinc-800/40">
+    <div className="relative overflow-hidden py-8 sm:py-12 md:py-16 border-b border-zinc-800/40">
       
       {/* Background ambient glowing shapes */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[250px] bg-purple-600/10 blur-[120px] rounded-full pointer-events-none" />
@@ -19,15 +27,33 @@ export const Hero: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-        {/* Main headline */}
+        {/* Main headline — explains site within 5 seconds */}
         <div className="text-center max-w-3xl mx-auto">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-[1.1]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-bold text-zinc-300 mb-4">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>
+              {isSv
+                ? 'Testade AI-promptar med referensbilder • Kopiera med 1 klick'
+                : 'Tested AI Image Prompts with Reference Results • 1-Click Copy'}
+            </span>
+          </div>
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-[1.1]">
             {t('heroTitleLine1')} <br />
             <span className="text-gradient">{t('heroTitleLine2')}</span>
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto font-normal">
+          <p className="mt-4 text-sm sm:text-lg text-zinc-400 max-w-2xl mx-auto font-normal leading-relaxed">
             {t('heroDescription')}
           </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={scrollToGallery}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-purple-500/20 transition-all active:scale-95"
+            >
+              <span>{isSv ? 'Bläddra & kopiera promptar' : 'Browse & Copy Prompts'}</span>
+              <ArrowDown className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Live Search Input */}

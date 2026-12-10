@@ -1,7 +1,7 @@
 import {
   getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
   onSnapshot, query, orderBy, getDoc, writeBatch, setDoc,
-  arrayUnion, arrayRemove, increment, where, getDocs, serverTimestamp
+  arrayUnion, arrayRemove, increment, where, getDocs
 } from 'firebase/firestore';
 import app from './config';
 import type { PromptItem } from '../data/initialPrompts';
@@ -71,6 +71,9 @@ export interface UserProfile {
   warnings?: Warning[];
   authorApplicationCooldownUntil?: string | null;
   lastAuthorApplicationAt?: string | null;
+  /** Prepared for future membership monetization (no payment flow yet) */
+  subscriptionTier?: 'free' | 'pro';
+  premiumUntil?: string | null;
   createdAt: string;
 }
 

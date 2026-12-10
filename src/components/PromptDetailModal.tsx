@@ -5,13 +5,18 @@ import { useAuth } from '../context/AuthContext';
 import type { PromptItem } from '../data/initialPrompts';
 import { 
   X, Copy, Check, Heart, Sparkles, ExternalLink, Sliders, ThumbsUp, 
-  ChevronLeft, ChevronRight, User, UserPlus, UserCheck, Maximize2 
+  ChevronLeft, ChevronRight, User, UserPlus, UserCheck, Maximize2, Link2, Crown
 } from 'lucide-react';
 import {
   subscribeUserProfile, sendFriendRequest, removeFriend,
   toggleFavoriteUser, type UserProfile,
 } from '../firebase/firestore';
 import { showToast } from './Toast';
+import { getPromptImages } from '../utils/images';
+import { formatSavedDate } from '../utils/date';
+import { copyToClipboard } from '../utils/clipboard';
+import { getPromptSlug } from '../utils/slug';
+import { buildCanonicalUrl } from '../utils/router';
 
 // Tip 8: Predefined Suggestions for Variables
 const PRESETS: Record<string, string[]> = {
@@ -33,13 +38,14 @@ export const PromptDetailModal: React.FC = () => {
 };
 
 const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) => {
-  const { setSelectedPromptForDetail, toggleFavorite, toggleLike, openUserProfile } = usePrompts();
+  const { setSelectedPromptForDetail, toggleFavorite, toggleLike, openUserProfile, prompts, isAdmin } = usePrompts();
   const { t, categoryLabel, promptTitle, promptDescription, tagLabel, language } = useLanguage();
   const { isGuest, user, setIsAuthModalOpen } = useAuth();
 
   // Local state for customized variables
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [currentImageIdx, setCurrentImageIdx] = useState(0);
 
   // Tip 2: Copy Particles Burst State
@@ -74,17 +80,36 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
     setParticles([]);
   }, [prompt]);
 
-  // Keyboard navigation
-  const promptImages = prompt.images ?? [prompt.imageUrl];
+  // Keyboard navigation + Escape to close
+  const promptImages = getPromptImages(prompt);
   useEffect(() => {
-    if (promptImages.length <= 1) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') setCurrentImageIdx(prev => prev === 0 ? promptImages.length - 1 : prev - 1);
-      if (e.key === 'ArrowRight') setCurrentImageIdx(prev => (prev + 1) % promptImages.length);
+      if (e.key === 'Escape') {
+        if (isLightboxOpen) setIsLightboxOpen(false);
+        else setSelectedPromptForDetail(null);
+      }
+      if (promptImages.length > 1) {
+        if (e.key === 'ArrowLeft') setCurrentImageIdx(prev => prev === 0 ? promptImages.length - 1 : prev - 1);
+        if (e.key === 'ArrowRight') setCurrentImageIdx(prev => (prev + 1) % promptImages.length);
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [promptImages.length]);
+  }, [promptImages.length, isLightboxOpen, setSelectedPromptForDetail]);
+
+  const isPremiumLocked =
+    prompt.tier === 'premium' && !isAdmin && myProfile?.subscriptionTier !== 'pro';
+
+  const handleCopyLink = async () => {
+    const slug = getPromptSlug(prompt, prompts);
+    const shareUrl = buildCanonicalUrl({ type: 'prompt', slug });
+    const ok = await copyToClipboard(shareUrl);
+    if (ok) {
+      setLinkCopied(true);
+      showToast(language === 'sv' ? 'Länk kopierad!' : 'Link copied!', 'info');
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    }
+  };
 
   // Social helpers
   const authorId = prompt.authorId;
@@ -138,10 +163,11 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
 
   const customizedPromptText = getCustomizedPrompt();
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(customizedPromptText);
+  const handleCopy = async () => {
+    const ok = await copyToClipboard(customizedPromptText);
+    if (!ok) return;
     setCopied(true);
-    showToast(language === 'sv' ? 'Prompt kopierad till urklipp!' : 'Prompt copied to clipboard!', 'success');
+    showToast(language === 'sv' ? 'Kopierad!' : 'Copied!', 'success');
 
     // Trigger Tip 2 Copy Particles Burst
     const newParticles = Array.from({ length: 16 }).map((_, i) => {
@@ -173,17 +199,37 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-zinc-950/90 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4" onClick={() => setSelectedPromptForDetail(null)}>
-      
-      <div className="relative w-full max-w-5xl bg-zinc-900 rounded-3xl border border-zinc-800 shadow-2xl overflow-hidden animate-fade-in flex flex-col lg:flex-row max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
-        
-        {/* Absolute Close Button */}
-        <button
-          onClick={() => setSelectedPromptForDetail(null)}
-          className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-zinc-950/80 text-zinc-400 hover:text-white border border-white/10 transition-all duration-300 active:scale-95 shadow-md"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-zinc-950/90 backdrop-blur-xl flex items-start sm:items-center justify-center p-2 sm:p-4"
+      onClick={() => setSelectedPromptForDetail(null)}
+      role="dialog"
+      aria-modal="true"
+      aria-label={displayTitle}
+    >
+      <div
+        className="relative w-full max-w-5xl bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-800 shadow-2xl overflow-y-auto lg:overflow-hidden animate-fade-in flex flex-col lg:flex-row max-h-[94vh] my-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Sticky/Always-reachable Close & Share Controls */}
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-zinc-950/90 text-zinc-200 hover:text-white border border-white/15 text-xs font-bold transition-all active:scale-95 shadow-lg"
+            title={language === 'sv' ? 'Kopiera unik länk' : 'Copy shareable link'}
+          >
+            {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{linkCopied ? (language === 'sv' ? 'Länk kopierad!' : 'Link copied!') : (language === 'sv' ? 'Dela' : 'Share')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPromptForDetail(null)}
+            aria-label={language === 'sv' ? 'Stäng' : 'Close'}
+            className="p-2.5 rounded-full bg-zinc-950/90 text-zinc-300 hover:text-white border border-white/15 transition-all duration-200 active:scale-95 shadow-lg"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
         {/* Left Column: Image Presentation */}
         <div className="lg:w-1/2 relative bg-zinc-950 border-b lg:border-b-0 lg:border-r border-zinc-800 overflow-hidden group/image">
@@ -318,24 +364,30 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
         </div>
 
         {/* Right Column: Details & Customizer */}
-        <div className="lg:w-1/2 flex flex-col overflow-y-auto p-6 md:p-8 space-y-6">
+        <div className="lg:w-1/2 flex flex-col lg:overflow-y-auto p-5 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
           
           {/* Header info */}
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] font-black text-theme-accent uppercase tracking-widest bg-theme-accent/5 border border-theme-accent/15 px-2 py-0.5 rounded">
+            <div className="flex flex-wrap items-center gap-2 mb-2 pr-20">
+              <span className="text-[10px] font-black text-theme-accent uppercase tracking-widest bg-theme-accent/10 border border-theme-accent/20 px-2 py-0.5 rounded">
                 {categoryLabel(prompt.category)}
               </span>
-              <span className="text-[11px] text-zinc-500 font-medium">
-                {t('savedOn')} {prompt.createdAt}
+              {prompt.tier === 'premium' && (
+                <span className="text-[10px] font-black uppercase tracking-widest bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                  <Crown className="w-3 h-3" />
+                  Premium
+                </span>
+              )}
+              <span className="text-[11px] text-zinc-400 font-medium">
+                {t('savedOn')} {formatSavedDate(prompt.createdAt)}
               </span>
             </div>
             
-            <h1 className="text-xl sm:text-2xl font-black text-white pr-8">
+            <h1 className="text-xl sm:text-2xl font-black text-white pr-4">
               {displayTitle}
             </h1>
 
-            {!isGuest && displayDescription && (
+            {displayDescription && (
               <p className="mt-2.5 text-xs sm:text-sm text-zinc-400 font-normal leading-relaxed">
                 {displayDescription}
               </p>
@@ -418,23 +470,33 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
 
           </div>
 
-          {isGuest && (
-            <div className="rounded-2xl border border-purple-500/20 bg-purple-500/10 p-5">
-              <h3 className="text-sm font-black text-white">{t('guestLockedTitle')}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                {t('guestLockedText')}
+          {isPremiumLocked && (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 space-y-3">
+              <div className="flex items-center gap-2 text-amber-300">
+                <Crown className="w-4 h-4" />
+                <h3 className="text-sm font-black text-white">
+                  {language === 'sv' ? 'Premium-prompt (kommer snart)' : 'Premium Prompt (Coming Soon)'}
+                </h3>
+              </div>
+              <p className="text-xs leading-relaxed text-zinc-300">
+                {language === 'sv'
+                  ? 'Denna prompt är markerad som Premium. Medlemskap och premiumåtkomst lanseras inom kort — logga in för att vara först när det öppnar.'
+                  : 'This prompt is marked as Premium. Membership and premium access are launching soon — sign in to save your account for early access.'}
               </p>
-              <button
-                onClick={() => setIsAuthModalOpen(true)}
-                className="mt-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 text-xs font-black text-white shadow-lg shadow-pink-500/20 transition hover:from-purple-500 hover:to-pink-500"
-              >
-                {t('guestLoginCta')}
-              </button>
+              {isGuest && (
+                <button
+                  type="button"
+                  onClick={() => setIsAuthModalOpen(true)}
+                  className="rounded-xl bg-gradient-to-r from-amber-500 to-pink-600 px-4 py-2 text-xs font-black text-white shadow-lg transition hover:from-amber-400 hover:to-pink-500"
+                >
+                  {t('guestLoginCta')}
+                </button>
+              )}
             </div>
           )}
 
           {/* Dynamic Variable Customizer Box with Preset suggestions (Tip 8) */}
-          {!isGuest && prompt.variables && prompt.variables.length > 0 && (
+          {!isPremiumLocked && prompt.variables && prompt.variables.length > 0 && (
             <div className="bg-zinc-950/60 p-5 rounded-2xl border border-zinc-800 space-y-4">
               
               <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wide">
@@ -498,7 +560,7 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
           )}
 
           {/* Final Prompt Output Box with Confetti burst relative target (Tip 2) */}
-          {!isGuest && (
+          {!isPremiumLocked && (
             <div className="space-y-2">
               
               <div className="flex items-center justify-between">
@@ -565,7 +627,7 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
           )}
 
           {/* Negative Prompt */}
-          {!isGuest && prompt.negativePrompt && (
+          {!isPremiumLocked && prompt.negativePrompt && (
             <div className="space-y-2 pt-3 border-t border-zinc-800/40">
               <label className="text-[11px] font-black text-pink-500 uppercase tracking-widest block">
                 {t('negativePromptAvoid')}
@@ -577,7 +639,7 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
           )}
 
           {/* Tags & Metadata */}
-          {!isGuest && (
+          {prompt.tags && prompt.tags.length > 0 && (
             <div className="pt-3 border-t border-zinc-800/40 flex flex-wrap items-center justify-between gap-3">
               
               <div className="flex flex-wrap gap-1.5">
