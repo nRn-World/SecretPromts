@@ -1,11 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CANONICAL_CATEGORIES, CANONICAL_MODELS } from '../data/taxonomy';
 import type { PromptItem } from '../data/initialPrompts';
-import { X, Sparkles, Upload, Loader, XCircle, Crown } from 'lucide-react';
-import { compressImage } from '../firebase/compress';
+import { X, Sparkles, Loader, Crown } from 'lucide-react';
 import { TagPicker } from './TagPicker';
+import { ImageUploader } from './ImageUploader';
 
 const ASPECT_RATIOS = ['1:1', '16:9', '9:16', '4:5', '3:4', '2:3', '2:1'];
 
@@ -25,27 +25,8 @@ export const CreatePromptModal: React.FC = () => {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isCreateModalOpen || (!isAdmin && !isAuthor)) return null;
-
-  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).slice(0, 3 - images.length);
-    if (!files.length) return;
-    setUploading(true);
-    try {
-      const dataUrls = await Promise.all(files.map(f => compressImage(f)));
-      setImages(prev => [...prev, ...dataUrls].slice(0, 3));
-    } catch {
-      alert('Kunde inte läsa bilden');
-    }
-    setUploading(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const removeImage = (idx: number) => {
-    setImages(prev => prev.filter((_, i) => i !== idx));
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,29 +152,13 @@ export const CreatePromptModal: React.FC = () => {
             <input type="text" value={negativePrompt} onChange={(e) => setNegativePrompt(e.target.value)} placeholder={t('negativePromptPlaceholder')} className="w-full px-3 py-2 bg-zinc-950 rounded-xl border border-zinc-800 text-sm text-white focus:outline-none focus:border-zinc-700" />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-zinc-300 uppercase mb-1.5">Bilder (max 3) <span className="text-red-400">*</span></label>
-            <div className="flex gap-2">
-              <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
-              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading || images.length >= 3} className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl border border-zinc-700 text-xs font-bold transition-colors flex items-center gap-1 disabled:opacity-40">
-                {uploading ? <Loader className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                Ladda upp ({images.length}/3)
-              </button>
-            </div>
-
-            {images.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {images.map((url, i) => (
-                  <div key={i} className="relative group">
-                    <img src={url} alt="" className="w-16 h-16 rounded-lg object-cover bg-zinc-900 border border-zinc-800" />
-                    <button type="button" onClick={() => removeImage(i)} className="absolute -top-1.5 -right-1.5 p-0.5 rounded-full bg-red-600 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                      <XCircle className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ImageUploader
+            images={images}
+            onChange={setImages}
+            uploading={uploading}
+            onUploadingChange={setUploading}
+            required
+          />
 
           <TagPicker
             selectedTags={selectedTags}

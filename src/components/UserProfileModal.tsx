@@ -86,11 +86,17 @@ const MiniPromptCard: React.FC<{ prompt: PromptItem; onClick: () => void }> = ({
     onClick={onClick}
     className="group relative rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-purple-500/50 transition-all hover:scale-[1.02] text-left w-full"
   >
-    <div className="relative w-full pt-[60%] bg-zinc-950">
+    <div className="relative w-full pt-[60%] bg-zinc-950 overflow-hidden">
+      <img
+        src={prompt.imageUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-25 pointer-events-none"
+      />
       <img
         src={prompt.imageUrl}
         alt={prompt.title}
-        className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+        className="absolute inset-0 w-full h-full object-contain opacity-90 group-hover:opacity-100 transition-opacity"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent" />
       <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-zinc-950/80 text-[9px] font-bold text-amber-400 border border-amber-400/20 flex items-center gap-1">

@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, Check, XCircle, Clock, Shield, UserCheck, AlertTriangle,
-  Send, Mail, Search, Ban, Crown, Eye, Users, Megaphone, UserX
+  Send, Mail, Search, Ban, Crown, Eye, Users, Megaphone, UserX, Key
 } from 'lucide-react';
+import { AdminApiKeyTab } from './AdminApiKeyTab';
 import {
   subscribeApplications, updateApplicationStatus, subscribeAllUsers,
   blockUser, unblockUser, subscribeBlockedEmails, sendWarning, sendAdminNewsToAllUsers,
@@ -14,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 
-type Tab = 'applications' | 'users' | 'blocked' | 'warnings';
+type Tab = 'applications' | 'users' | 'blocked' | 'warnings' | 'api';
 
 const PERIODS = [
   { value: '1month', label: '1 månad' },
@@ -163,6 +164,7 @@ export const AdminDashboardInner: React.FC<{
             { key: 'users', label: 'Användare', icon: Users, count: users.length },
             { key: 'blocked', label: 'Blockerade', icon: Ban, count: blockedEmails.length },
             { key: 'warnings', label: 'Varningar', icon: AlertTriangle, count: warningsNeedingReview },
+            { key: 'api', label: 'API-nyckel', icon: Key, count: 0 },
           ] as const).map(tab => (
             <button
               key={tab.key}
@@ -541,9 +543,8 @@ export const AdminDashboardInner: React.FC<{
               )}
             </div>
           )}
+          {activeTab === 'api' && <AdminApiKeyTab />}
         </div>
-
-        {/* Warning Modal */}
         {showWarningModal && warningTarget && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-4" onClick={() => setShowWarningModal(false)}>
             <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>

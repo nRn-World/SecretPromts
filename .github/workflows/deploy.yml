@@ -20,8 +20,23 @@ jobs:
 
       - run: npm run build
 
-      - uses: w9jds/firebase-action@v15.19.0
-        with:
-          args: deploy --only hosting
+      - id: check_sa
+        name: Check Firebase service account secret
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SECRETPROMTS }}
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "FIREBASE_SERVICE_ACCOUNT_SECRETPROMTS is not set; skipping Firebase Hosting deploy."
+          fi
+
+      - name: Deploy to Firebase Hosting
+        if: steps.check_sa.outputs.enabled == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SECRETPROMTS }}
+          channelId: live
+          projectId: secretpromts
