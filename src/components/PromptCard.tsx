@@ -86,7 +86,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
         if ((e.target as HTMLElement).closest('button, a')) return;
         openDetail();
       }}
-      className="group relative flex flex-col bg-zinc-900/95 rounded-3xl border border-zinc-800/80 overflow-hidden glass-panel-hover cursor-pointer focus-within:ring-2 focus-within:ring-purple-500/60"
+      className="group relative flex flex-col bg-[#111115]/95 rounded-2xl border border-white/[0.08] overflow-hidden glass-panel-hover cursor-pointer focus-within:ring-2 focus-within:ring-white/40"
     >
       {/* Image Container */}
       <a
