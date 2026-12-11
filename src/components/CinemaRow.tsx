@@ -9,6 +9,7 @@ interface CinemaRowProps {
   items: PromptItem[];
   onSeeAll?: () => void;
   seeAllLabel?: string;
+  ranked?: boolean;
 }
 
 export const CinemaRow: React.FC<CinemaRowProps> = ({
@@ -17,6 +18,7 @@ export const CinemaRow: React.FC<CinemaRowProps> = ({
   items,
   onSeeAll,
   seeAllLabel = 'See all',
+  ranked = false,
 }) => {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
@@ -80,14 +82,31 @@ export const CinemaRow: React.FC<CinemaRowProps> = ({
       {/* Horizontal Scroll Track */}
       <div
         ref={scrollerRef}
-        className="flex gap-5 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory no-scrollbar scroll-smooth"
+        className="flex items-stretch gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory no-scrollbar scroll-smooth"
       >
-        {items.map((prompt) => (
+        {items.map((prompt, index) => (
           <div
             key={prompt.id}
-            className="w-[280px] sm:w-[320px] lg:w-[340px] shrink-0 snap-start"
+            className={
+              ranked
+                ? 'relative flex items-end shrink-0 snap-start pl-10 sm:pl-12 w-[290px] sm:w-[315px] lg:w-[330px] group/rank'
+                : 'w-[250px] sm:w-[270px] lg:w-[285px] shrink-0 snap-start flex'
+            }
           >
-            <PromptCard prompt={prompt} />
+            {ranked && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute left-0 bottom-2 font-black text-[110px] sm:text-[130px] leading-[0.8] tracking-tighter text-transparent transition-all duration-300 z-0 group-hover/rank:scale-105"
+                style={{
+                  WebkitTextStroke: '2px rgba(255, 255, 255, 0.22)',
+                }}
+              >
+                {index + 1}
+              </span>
+            )}
+            <div className="relative z-10 w-full h-full flex">
+              <PromptCard prompt={prompt} />
+            </div>
           </div>
         ))}
       </div>

@@ -5,7 +5,7 @@ import { usePrompts } from '../context/PromptContext';
 import { CANONICAL_CATEGORIES, OWNER_EMAIL } from '../data/taxonomy';
 import { buildAppPath } from '../utils/router';
 import { showToast } from './Toast';
-import logoImg from '../../logo/SP-no-bg.png';
+import { BrandLogo } from './BrandLogo';
 
 const FEATURED_SLUGS = ['portraits', 'fantasy', 'landscapes', 'digital-art', '3d-anime'];
 
@@ -36,14 +36,9 @@ export const Footer: React.FC = () => {
                 goHome();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-purple-500/60 rounded-lg"
+              className="inline-flex items-center focus:outline-none focus:ring-2 focus:ring-white/30 rounded-lg"
             >
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 p-0.5">
-                <div className="flex items-center justify-center w-full h-full bg-zinc-950 rounded-[6px] overflow-hidden p-0.5">
-                  <img src={logoImg} alt="SecretPrompts Logo" className="w-full h-full object-contain" />
-                </div>
-              </div>
-              <span className="font-black text-base tracking-tight text-white">SecretPrompts</span>
+              <BrandLogo compact />
             </a>
 
             <p className="text-xs text-zinc-400 max-w-sm leading-relaxed">
