@@ -41,7 +41,7 @@ export default function App() {
       <LanguageProvider>
         <AuthProvider>
           <PromptProvider>
-            <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-amber-400 selection:text-zinc-950">
+            <div className="min-h-screen flex flex-col bg-[#08080a] text-zinc-100 antialiased selection:bg-white selection:text-zinc-950">
 
               {/* Particle background */}
               <ParticleBackground />

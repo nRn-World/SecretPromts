@@ -66,7 +66,7 @@ export const Header: React.FC = () => {
   }, [isAdmin]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-white/[0.06] bg-[#08080a]/80 backdrop-blur-xl">
       <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
           
