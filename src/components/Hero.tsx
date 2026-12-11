@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Search, Sparkles, Copy, Check, Play, ChevronLeft, ChevronRight, Lock, Shuffle,
+  Search, Sparkles, Copy, Check, Play, Lock, Shuffle,
 } from 'lucide-react';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -103,11 +103,6 @@ export const Hero: React.FC = () => {
     const random = prompts[Math.floor(Math.random() * prompts.length)];
     setSelectedPromptForDetail(random);
     incrementView(random.id);
-  };
-
-  const stepSlide = (delta: number) => {
-    if (featuredPrompts.length <= 1) return;
-    setSlideIdx((prev) => (prev + delta + featuredPrompts.length) % featuredPrompts.length);
   };
 
   return (
@@ -258,57 +253,6 @@ export const Hero: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {/* Right Bottom Floating Glass Filmstrip Picker (keeps the full-bleed hero image clean!) */}
-          {featuredPrompts.length > 1 && (
-            <div className="flex items-center gap-2 self-start lg:self-end bg-black/50 backdrop-blur-xl p-2 rounded-2xl border border-white/15 shadow-2xl">
-              <button
-                type="button"
-                onClick={() => stepSlide(-1)}
-                aria-label="Previous featured"
-                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-200 transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <div className="flex items-center gap-1.5">
-                {featuredPrompts.map((item, idx) => {
-                  const thumb = getPromptImages(item)[0] ?? '';
-                  const isActive = idx === safeIdx;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSlideIdx(idx)}
-                      className={`relative w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden bg-zinc-950 border transition-all duration-300 ${
-                        isActive
-                          ? 'border-white ring-2 ring-white/50 scale-105 opacity-100'
-                          : 'border-white/15 opacity-60 hover:opacity-100'
-                      }`}
-                      title={promptTitle(item.id, item.title, item.isCustom)}
-                    >
-                      {thumb && (
-                        <img
-                          src={thumb}
-                          alt={promptTitle(item.id, item.title, item.isCustom)}
-                          className="w-full h-full object-cover object-[center_20%]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => stepSlide(1)}
-                aria-label="Next featured"
-                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-200 transition-colors"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </section>
