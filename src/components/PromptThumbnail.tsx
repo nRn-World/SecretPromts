@@ -59,6 +59,16 @@ export const PromptThumbnail: React.FC<PromptThumbnailProps> = ({ images, alt })
         />
       )}
 
+      {/* Subtle ambient blurred backdrop so any aspect ratio blends naturally */}
+      {isActiveLoaded && (
+        <img
+          src={activeUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30 pointer-events-none select-none z-0"
+        />
+      )}
+
       {images.map((url, idx) => {
         const isCurrent = idx === safeIdx;
         const isDataUri = url.startsWith('data:');
@@ -77,7 +87,7 @@ export const PromptThumbnail: React.FC<PromptThumbnailProps> = ({ images, alt })
             decoding="async"
             onLoad={() => setLoadedMap((prev) => (prev[url] ? prev : { ...prev, [url]: true }))}
             onError={() => setErrorMap((prev) => (prev[url] ? prev : { ...prev, [url]: true }))}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 z-[1] ${
+            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-500 z-[1] ${
               isCurrent ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />
