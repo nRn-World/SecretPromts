@@ -3,6 +3,8 @@ import { Upload, Loader, XCircle, Link2, Plus } from 'lucide-react';
 import { compressImage } from '../firebase/compress';
 import { useLanguage } from '../context/LanguageContext';
 
+const IMPORT_IMAGE_ENDPOINT = 'https://secretpromts.vercel.app/api/import-image';
+
 interface ImageUploaderProps {
   images: string[];
   onChange: (images: string[]) => void;
@@ -69,6 +71,26 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       img.src = url;
     });
 
+  const importViaServer = async (url: string): Promise<string | null> => {
+    try {
+      const res = await fetch(IMPORT_IMAGE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { dataUrl?: string };
+      if (!data.dataUrl) return null;
+      // Compress imported image to keep Firestore documents lightweight
+      const blob = await (await fetch(data.dataUrl)).blob();
+      const file = new File([blob], 'imported-image.webp', { type: blob.type || 'image/webp' });
+      return await compressImage(file);
+    } catch (err) {
+      console.warn('[SecretPrompts:ImageUploader] Server import failed:', err);
+      return null;
+    }
+  };
+
   const handleAddUrl = async () => {
     const trimmed = urlInput.trim();
     if (!trimmed || checkingUrl) return;
@@ -96,20 +118,31 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
     setCheckingUrl(true);
     setUrlError('');
-    const ok = await verifyImageLoads(trimmed);
-    setCheckingUrl(false);
 
-    if (!ok) {
-      setUrlError(
-        isSv
-          ? 'Länken kunde inte laddas som en bild (t.ex. privat sida eller 404). Använd en direkt bildlänk (.jpg/.png/.webp), eller högerklicka på bilden → "Kopiera bild" och tryck Ctrl+V här.'
-          : 'This URL could not be loaded as an image (e.g. private page or 404). Use a direct image URL (.jpg/.png/.webp), or right-click the image → "Copy image" and press Ctrl+V here.'
-      );
+    // 1. Try loading directly in browser first
+    const directOk = await verifyImageLoads(trimmed);
+    if (directOk) {
+      setCheckingUrl(false);
+      onChange([...images, trimmed].slice(0, maxImages));
+      setUrlInput('');
       return;
     }
 
-    onChange([...images, trimmed].slice(0, maxImages));
-    setUrlInput('');
+    // 2. Fallback: import via server (handles CORP same-origin hosts like muse.ai)
+    const importedDataUrl = isHttp ? await importViaServer(trimmed) : null;
+    setCheckingUrl(false);
+
+    if (importedDataUrl) {
+      onChange([...images, importedDataUrl].slice(0, maxImages));
+      setUrlInput('');
+      return;
+    }
+
+    setUrlError(
+      isSv
+        ? 'Länken kunde inte laddas som en bild (t.ex. privat sida eller 404). Använd en direkt bildlänk (.jpg/.png/.webp), eller högerklicka på bilden → "Kopiera bild" och tryck Ctrl+V här.'
+        : 'This URL could not be loaded as an image (e.g. private page or 404). Use a direct image URL (.jpg/.png/.webp), or right-click the image → "Copy image" and press Ctrl+V here.'
+    );
   };
 
   const removeImage = (idx: number) => {
