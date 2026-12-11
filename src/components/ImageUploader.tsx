@@ -26,20 +26,36 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const [urlInput, setUrlInput] = useState('');
   const [urlError, setUrlError] = useState('');
 
-  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).slice(0, maxImages - images.length);
-    if (!files.length) return;
+  const processFiles = async (files: File[]) => {
+    const slice = files.slice(0, maxImages - images.length);
+    if (!slice.length) return;
     onUploadingChange(true);
     setUrlError('');
     try {
-      const dataUrls = await Promise.all(files.map((f) => compressImage(f)));
+      const dataUrls = await Promise.all(slice.map((f) => compressImage(f)));
       onChange([...images, ...dataUrls].slice(0, maxImages));
     } catch (err) {
       console.error('[SecretPrompts:ImageUploader] File read failed:', err);
       setUrlError(isSv ? 'Kunde inte läsa bildfilen.' : 'Could not read image file.');
     } finally {
       onUploadingChange(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    await processFiles(Array.from(e.target.files || []));
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageFiles = items
+      .filter((item) => item.type.startsWith('image/'))
+      .map((item) => item.getAsFile())
+      .filter((f): f is File => Boolean(f));
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      await processFiles(imageFiles);
     }
   };
 
@@ -47,6 +63,15 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     const trimmed = urlInput.trim();
     if (!trimmed) return;
     if (images.length >= maxImages) return;
+
+    if (/^blob:/i.test(trimmed)) {
+      setUrlError(
+        isSv
+          ? 'blob:-länkar (t.ex. från Gemini) är tillfälliga och fungerar inte på andra sidor. Högerklicka på bilden → "Kopiera bild" och tryck Ctrl+V här istället!'
+          : 'blob: links (e.g. from Gemini) are temporary and cannot be loaded by other sites. Right-click the image → "Copy image" and press Ctrl+V here instead!'
+      );
+      return;
+    }
 
     const isHttp = /^https?:\/\/.+/i.test(trimmed);
     const isDataImg = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed);
@@ -71,7 +96,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const isFull = images.length >= maxImages;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5" onPaste={handlePaste}>
       <label className="block text-xs font-bold text-zinc-300 uppercase">
         {isSv ? `Bilder (max ${maxImages})` : `Images (max ${maxImages})`}{' '}
         {required && <span className="text-red-400">*</span>}
@@ -110,7 +135,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                 }
               }}
               disabled={isFull}
-              placeholder={isSv ? 'Eller klistra in bildlänk (https://...)' : 'Or paste image URL (https://...)'}
+              placeholder={isSv ? 'Klistra in bildlänk (https://...) eller bild (Ctrl+V)' : 'Paste image URL (https://...) or image (Ctrl+V)'}
               className="w-full pl-8 pr-3 py-2 bg-zinc-950 rounded-xl border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-600 disabled:opacity-40"
             />
           </div>
