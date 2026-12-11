@@ -25,6 +25,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [urlInput, setUrlInput] = useState('');
   const [urlError, setUrlError] = useState('');
+  const [checkingUrl, setCheckingUrl] = useState(false);
 
   const processFiles = async (files: File[]) => {
     const slice = files.slice(0, maxImages - images.length);
@@ -59,9 +60,18 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     }
   };
 
-  const handleAddUrl = () => {
+  const verifyImageLoads = (url: string): Promise<boolean> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      const timer = window.setTimeout(() => resolve(false), 8000);
+      img.onload = () => { window.clearTimeout(timer); resolve(img.naturalWidth > 0); };
+      img.onerror = () => { window.clearTimeout(timer); resolve(false); };
+      img.src = url;
+    });
+
+  const handleAddUrl = async () => {
     const trimmed = urlInput.trim();
-    if (!trimmed) return;
+    if (!trimmed || checkingUrl) return;
     if (images.length >= maxImages) return;
 
     if (/^blob:/i.test(trimmed)) {
@@ -84,7 +94,20 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       return;
     }
 
+    setCheckingUrl(true);
     setUrlError('');
+    const ok = await verifyImageLoads(trimmed);
+    setCheckingUrl(false);
+
+    if (!ok) {
+      setUrlError(
+        isSv
+          ? 'Länken kunde inte laddas som en bild (t.ex. privat sida eller 404). Använd en direkt bildlänk (.jpg/.png/.webp), eller högerklicka på bilden → "Kopiera bild" och tryck Ctrl+V här.'
+          : 'This URL could not be loaded as an image (e.g. private page or 404). Use a direct image URL (.jpg/.png/.webp), or right-click the image → "Copy image" and press Ctrl+V here.'
+      );
+      return;
+    }
+
     onChange([...images, trimmed].slice(0, maxImages));
     setUrlInput('');
   };
@@ -142,10 +165,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           <button
             type="button"
             onClick={handleAddUrl}
-            disabled={isFull || !urlInput.trim()}
+            disabled={isFull || checkingUrl || !urlInput.trim()}
             className="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/35 text-purple-200 rounded-xl border border-purple-500/40 text-xs font-bold transition-colors inline-flex items-center gap-1 disabled:opacity-40 shrink-0"
           >
-            <Plus className="w-3.5 h-3.5" />
+            {checkingUrl ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
             <span>{isSv ? 'Lägg till' : 'Add'}</span>
           </button>
         </div>
