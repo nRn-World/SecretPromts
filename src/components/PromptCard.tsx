@@ -122,7 +122,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
           e.preventDefault();
           openDetail();
         }}
-        className="relative block w-full pt-[84%] overflow-hidden bg-zinc-950 focus:outline-none"
+        className="relative block w-full aspect-[4/5] overflow-hidden bg-zinc-950 focus:outline-none"
         aria-label={displayTitle}
       >
         <PromptThumbnail images={promptImages} alt={displayTitle} />
