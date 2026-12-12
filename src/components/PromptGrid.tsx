@@ -43,14 +43,17 @@ export const PromptGrid: React.FC = () => {
 
     const trendingIds = new Set(trending.map((p) => p.id));
 
-    // Prioritize fresh prompts not already featured in Top 10 to avoid visual repetition
+    // Strictly exclude Top 10 from Latest Drops so zero images repeat across rows
     const sortedByNewest = [...filteredPrompts].sort(
       (a, b) => getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt)
     );
-    const freshLatest = sortedByNewest.filter((p) => !trendingIds.has(p.id));
-    const latest = (freshLatest.length >= 6 ? freshLatest : sortedByNewest).slice(0, 10);
+    const latest = sortedByNewest.filter((p) => !trendingIds.has(p.id)).slice(0, 10);
 
-    return { trending, latest };
+    const shownIds = new Set([...trendingIds, ...latest.map((p) => p.id)]);
+    // Remaining gallery items never shown above — 100% unique scroll experience
+    const remaining = sortedByNewest.filter((p) => !shownIds.has(p.id));
+
+    return { trending, latest, remaining };
   }, [filteredPrompts, showCinemaRows]);
 
   if (isLoadingPrompts) {
@@ -182,38 +185,55 @@ export const PromptGrid: React.FC = () => {
             seeAllLabel={isSv ? 'Visa alla' : 'View all'}
           />
 
-          <CinemaRow
-            title={isSv ? 'Senaste tillskotten' : 'Latest Drops'}
-            subtitle={isSv ? 'Nyligen tillagda AI-promptar' : 'Freshly added AI prompts'}
-            items={cinemaSections.latest}
-            onSeeAll={() => setViewMode('grid')}
-            seeAllLabel={isSv ? 'Visa alla' : 'View all'}
-          />
+          {cinemaSections.latest.length > 0 && (
+            <CinemaRow
+              title={isSv ? 'Senaste tillskotten' : 'Latest Drops'}
+              subtitle={isSv ? 'Nyligen tillagda AI-promptar' : 'Freshly added AI prompts'}
+              items={cinemaSections.latest}
+              onSeeAll={() => setViewMode('grid')}
+              seeAllLabel={isSv ? 'Visa alla' : 'View all'}
+            />
+          )}
 
-          {/* Single clean filterable gallery grid — zero repeated category rows */}
-          <div className="space-y-4">
-            <div className="flex items-end justify-between gap-4 px-1">
-              <div>
-                <h2 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2.5">
-                  <span>{isSv ? 'Utforska alla promptar' : 'Explore All Prompts'}</span>
-                  <span className="text-[11px] font-bold text-zinc-500 tracking-normal tabular-nums">
-                    {filteredPrompts.length}
+          {/* Remaining unique prompts — zero duplicates anywhere on the page */}
+          {cinemaSections.remaining.length > 0 && (
+            <div className="space-y-4 border-t border-white/[0.06] pt-8">
+              <div className="flex flex-wrap items-end justify-between gap-3 px-1">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2.5">
+                    <span>{isSv ? 'Mer att upptäcka' : 'More to Discover'}</span>
+                    <span className="text-[11px] font-bold text-zinc-500 tracking-normal tabular-nums">
+                      {cinemaSections.remaining.length}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {isSv
+                      ? 'Fler unika AI-promptar från galleriet — utan dubbletter'
+                      : 'More unique AI prompts from the gallery — zero duplicates'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/12 border border-white/10 text-xs font-bold text-zinc-300 hover:text-white transition-colors"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
+                  <span>
+                    {isSv
+                      ? `Visa alla ${filteredPrompts.length} i rutnät`
+                      : `View all ${filteredPrompts.length} in Grid`}
                   </span>
-                </h2>
-                <p className="text-xs text-zinc-500 mt-0.5">
-                  {isSv
-                    ? 'Använd kategorierna och filtren ovan för att smalna av galleriet'
-                    : 'Use the category pills and filters above to narrow the gallery'}
-                </p>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+                {cinemaSections.remaining.map((prompt) => (
+                  <PromptCard key={prompt.id} prompt={prompt} />
+                ))}
               </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
-              {filteredPrompts.map((prompt) => (
-                <PromptCard key={prompt.id} prompt={prompt} />
-              ))}
-            </div>
-          </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
