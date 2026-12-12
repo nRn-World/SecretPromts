@@ -49,12 +49,12 @@ const MarqueeTrack: React.FC<MarqueeTrackProps> = ({
               aria-hidden="true"
               className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-35 pointer-events-none"
             />
-            {/* Full uncropped artwork */}
+            {/* Edge-to-edge artwork (portrait-safe top crop, zero dark sidebars) */}
             <img
               src={imgUrl}
               alt={title}
               loading="lazy"
-              className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+              className="relative z-10 w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
             />
 
             {/* Netflix / A24 Hover Overlay + Centered "Copy Prompt" Pill */}

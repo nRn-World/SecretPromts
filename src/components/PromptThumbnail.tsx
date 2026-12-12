@@ -87,7 +87,7 @@ export const PromptThumbnail: React.FC<PromptThumbnailProps> = ({ images, alt })
             decoding="async"
             onLoad={() => setLoadedMap((prev) => (prev[url] ? prev : { ...prev, [url]: true }))}
             onError={() => setErrorMap((prev) => (prev[url] ? prev : { ...prev, [url]: true }))}
-            className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-500 z-[1] ${
+            className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500 z-[1] ${
               isCurrent ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />

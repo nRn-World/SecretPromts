@@ -154,12 +154,12 @@ export const PromptGrid: React.FC = () => {
     <section id="prompt-gallery" className="py-5 sm:py-7 max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
       {/* Cinema Rows vs Full Grid Toggle (shown on default Home view) */}
       {isDefaultHomeView && (
-        <div className="flex items-center justify-end mb-5">
-          <div className="inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10">
+        <div className="flex items-center justify-stretch sm:justify-end mb-4 sm:mb-5">
+          <div className="w-full sm:w-auto flex sm:inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10">
             <button
               type="button"
               onClick={() => setViewMode('cinema')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === 'cinema'
                   ? 'bg-white text-zinc-950 shadow-sm'
                   : 'text-zinc-400 hover:text-white'
@@ -171,7 +171,7 @@ export const PromptGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === 'grid'
                   ? 'bg-white text-zinc-950 shadow-sm'
                   : 'text-zinc-400 hover:text-white'

@@ -107,7 +107,7 @@ export const CategoryVisualStrip: React.FC = () => {
                     src={cat.thumb}
                     alt=""
                     loading="lazy"
-                    className="w-full h-full object-contain bg-zinc-950 transition-transform duration-300 group-hover:scale-110"
+                    className="w-full h-full object-cover object-top bg-zinc-950 transition-transform duration-300 group-hover:scale-110"
                   />
                 </div>
               ) : (

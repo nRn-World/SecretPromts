@@ -124,10 +124,10 @@ export const Hero: React.FC = () => {
             className="w-full h-full object-cover object-center scale-110 blur-2xl opacity-50 transition-all duration-700"
           />
 
-          {/* Layer 2: Crisp, 100% UNCROPPED & ZERO-ZOOM subject melted seamlessly into the right side */}
+          {/* Layer 2: Full-bleed cover on mobile (no hard top cut), crisp feathered right-side subject on desktop */}
           <div className="absolute inset-y-0 right-0 w-full sm:w-[68%] lg:w-[62%] flex items-center justify-center sm:justify-end pr-0 sm:pr-[4%] lg:pr-[8%]">
             <div
-              className="relative h-full max-w-full flex items-center justify-center"
+              className="relative w-full sm:w-auto h-full max-w-full flex items-center justify-center"
               style={{
                 maskImage:
                   'linear-gradient(to right, transparent 0%, black 14%, black 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 6%, black 86%, transparent 100%)',
@@ -142,14 +142,14 @@ export const Hero: React.FC = () => {
                 src={heroImg}
                 alt=""
                 aria-hidden="true"
-                className="h-full w-auto max-w-full object-contain opacity-95 transition-all duration-700"
+                className="w-full h-full object-cover object-top sm:w-auto sm:object-contain opacity-80 sm:opacity-95 transition-all duration-700"
               />
             </div>
           </div>
 
           {/* Silky Netflix / A24 Left & Bottom Fade-to-Black Vignettes */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070709] via-[#070709]/80 via-[34%] to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/25 via-[22%] to-[#070709]/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070709]/90 sm:from-[#070709] via-[#070709]/65 sm:via-[#070709]/80 via-[34%] to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/45 sm:via-[#070709]/25 via-[28%] sm:via-[22%] to-[#070709]/45 sm:to-[#070709]/30" />
         </div>
       )}
 

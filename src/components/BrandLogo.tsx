@@ -10,8 +10,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ subtitle, compact = false,
   return (
     <div className={`group/logo inline-flex flex-col min-w-0 select-none leading-none ${centered ? 'md:items-center md:text-center' : ''}`}>
       <div
-        className={`flex items-baseline gap-0.5 uppercase tracking-[0.16em] truncate ${
-          compact ? 'text-xs' : 'text-sm sm:text-base'
+        className={`flex items-baseline gap-0.5 uppercase tracking-[0.11em] sm:tracking-[0.16em] truncate ${
+          compact ? 'text-xs' : 'text-xs sm:text-base'
         }`}
       >
         <span className="font-black text-white">Secret</span>

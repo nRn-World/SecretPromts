@@ -44,29 +44,30 @@ export const Filters: React.FC = () => {
   return (
     <div className="max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-1">
       {/* Header Row: Browse Categories + Controls */}
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[11px] font-black uppercase tracking-[0.18em] text-zinc-400">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 mb-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.14em] sm:tracking-[0.18em] text-zinc-400 whitespace-nowrap">
             {isSv ? 'Utforska kategorier' : 'Browse Categories'}
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-bold text-zinc-400 tabular-nums">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-bold text-zinc-400 tabular-nums whitespace-nowrap shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            {filteredPrompts.length} {t('prompts')}
+            {filteredPrompts.length} <span className="hidden xs:inline sm:inline">{t('prompts')}</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsDrawerOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
               isDrawerOpen || activeExtraCount > 0
                 ? 'bg-white text-zinc-950 border-white'
                 : 'bg-white/[0.05] hover:bg-white/12 text-zinc-200 border-white/10'
             }`}
           >
             {isDrawerOpen ? <X className="w-3.5 h-3.5" /> : <SlidersHorizontal className="w-3.5 h-3.5" />}
-            <span>{isSv ? 'Filter & Modeller' : 'Filters & Models'}</span>
+            <span className="sm:hidden">{isSv ? 'Filter' : 'Filters'}</span>
+            <span className="hidden sm:inline">{isSv ? 'Filter & Modeller' : 'Filters & Models'}</span>
             {activeExtraCount > 0 && (
               <span className="px-1.5 rounded-full bg-zinc-950 text-white text-[10px] font-black">
                 {activeExtraCount}
