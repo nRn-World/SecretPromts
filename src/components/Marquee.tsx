@@ -39,22 +39,15 @@ const MarqueeTrack: React.FC<MarqueeTrackProps> = ({
           <div
             key={key}
             onClick={() => onOpen(prompt)}
-            className="relative flex-shrink-0 w-[215px] h-[152px] sm:w-[260px] sm:h-[176px] rounded-xl overflow-hidden cursor-pointer group bg-[#0e0e12] border border-white/[0.08] hover:border-white/75 hover:shadow-[0_0_26px_-4px_rgba(255,255,255,0.35)] transition-all duration-300 hover:scale-[1.03] hover:z-10"
+            className="relative flex-shrink-0 h-[168px] sm:h-[200px] w-auto min-w-[115px] max-w-[300px] sm:max-w-[350px] rounded-xl overflow-hidden cursor-pointer group bg-[#0e0e12] border border-white/[0.08] hover:border-white/75 hover:shadow-[0_0_26px_-4px_rgba(255,255,255,0.35)] transition-all duration-300 hover:scale-[1.03] hover:z-10"
             title={title}
           >
-            {/* Ambient color backdrop */}
-            <img
-              src={imgUrl}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-35 pointer-events-none"
-            />
-            {/* Edge-to-edge artwork (portrait-safe top crop, zero dark sidebars) */}
+            {/* Full uncropped artwork sized to natural aspect ratio (zero cropping, zero dark sidebars) */}
             <img
               src={imgUrl}
               alt={title}
-              loading="lazy"
-              className="relative z-10 w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+              decoding="async"
+              className="relative z-10 h-full w-auto block object-contain transition-transform duration-500 group-hover:scale-105"
             />
 
             {/* Netflix / A24 Hover Overlay + Centered "Copy Prompt" Pill */}
