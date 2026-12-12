@@ -79,36 +79,42 @@ export const CinemaRow: React.FC<CinemaRowProps> = ({
         </div>
       </div>
 
-      {/* Horizontal Scroll Track */}
-      <div
-        ref={scrollerRef}
-        className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory no-scrollbar scroll-smooth"
-      >
-        {items.map((prompt, index) => (
-          <div
-            key={prompt.id}
-            className={
-              ranked
-                ? 'relative flex items-end shrink-0 snap-start pl-7 sm:pl-12 w-[262px] sm:w-[315px] lg:w-[330px] group/rank'
-                : 'w-[238px] sm:w-[270px] lg:w-[285px] shrink-0 snap-start flex'
-            }
-          >
-            {ranked && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute left-0.5 sm:left-0 bottom-3 sm:bottom-2 font-black text-[76px] sm:text-[130px] leading-[0.8] tracking-tighter text-transparent transition-all duration-300 z-0 group-hover/rank:scale-105"
-                style={{
-                  WebkitTextStroke: '2px rgba(255, 255, 255, 0.28)',
-                }}
-              >
-                {index + 1}
-              </span>
-            )}
-            <div className="relative z-10 w-full h-full flex">
-              <PromptCard prompt={prompt} />
+      {/* Horizontal Scroll Track with Visible Right-Edge Scroll Fade Hint */}
+      <div className="relative">
+        <div
+          ref={scrollerRef}
+          className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-3 pt-1 pr-8 snap-x snap-mandatory no-scrollbar scroll-smooth"
+        >
+          {items.map((prompt, index) => (
+            <div
+              key={prompt.id}
+              className={
+                ranked
+                  ? 'relative flex items-end shrink-0 snap-start pl-7 sm:pl-12 w-[262px] sm:w-[315px] lg:w-[330px] group/rank'
+                  : 'w-[238px] sm:w-[270px] lg:w-[285px] shrink-0 snap-start flex'
+              }
+            >
+              {ranked && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute left-0.5 sm:left-0 bottom-3 sm:bottom-2 font-black text-[76px] sm:text-[130px] leading-[0.8] tracking-tighter text-transparent transition-all duration-300 z-0 group-hover/rank:scale-105"
+                  style={{
+                    WebkitTextStroke: '2px rgba(255, 255, 255, 0.28)',
+                  }}
+                >
+                  {index + 1}
+                </span>
+              )}
+              <div className="relative z-10 w-full h-full flex">
+                <PromptCard prompt={prompt} />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-14 bg-gradient-to-l from-[#070709] via-[#070709]/60 to-transparent z-20"
+        />
       </div>
     </div>
   );

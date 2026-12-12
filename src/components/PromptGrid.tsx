@@ -3,7 +3,6 @@ import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PromptCard } from './PromptCard';
 import { CinemaRow } from './CinemaRow';
-import { CollectionsRow } from './CollectionsRow';
 import { Sparkles, Heart, FolderPlus, RotateCcw, Film, LayoutGrid } from 'lucide-react';
 import { getDateSortValue } from '../utils/date';
 
@@ -15,14 +14,13 @@ export const PromptGrid: React.FC = () => {
     setIsCreateModalOpen,
     searchQuery,
     selectedCategory,
-    setSelectedCategory,
     selectedModel,
     selectedTag,
     selectedTier,
     isAdmin,
     goHome,
   } = usePrompts();
-  const { t, language, categoryLabel } = useLanguage();
+  const { t, language } = useLanguage();
   const isSv = language === 'sv';
   const [viewMode, setViewMode] = useState<'cinema' | 'grid'>('cinema');
 
@@ -43,40 +41,29 @@ export const PromptGrid: React.FC = () => {
       .sort((a, b) => ((b.likesCount ?? 0) * 3 + (b.viewCount ?? 0)) - ((a.likesCount ?? 0) * 3 + (a.viewCount ?? 0)))
       .slice(0, 10);
 
-    const latest = [...filteredPrompts]
-      .sort((a, b) => getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt))
-      .slice(0, 12);
+    const trendingIds = new Set(trending.map((p) => p.id));
 
-    const byCategory = new Map<string, typeof filteredPrompts>();
-    filteredPrompts.forEach((p) => {
-      const key = p.category || 'Övrigt';
-      const list = byCategory.get(key) ?? [];
-      list.push(p);
-      byCategory.set(key, list);
-    });
+    // Prioritize fresh prompts not already featured in Top 10 to avoid visual repetition
+    const sortedByNewest = [...filteredPrompts].sort(
+      (a, b) => getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt)
+    );
+    const freshLatest = sortedByNewest.filter((p) => !trendingIds.has(p.id));
+    const latest = (freshLatest.length >= 6 ? freshLatest : sortedByNewest).slice(0, 10);
 
-    const categoryRows = Array.from(byCategory.entries())
-      .filter(([, list]) => list.length >= 2)
-      .sort((a, b) => b[1].length - a[1].length);
-
-    const hiddenGems = Array.from(byCategory.entries())
-      .filter(([, list]) => list.length === 1)
-      .flatMap(([, list]) => list);
-
-    return { trending, latest, categoryRows, hiddenGems };
+    return { trending, latest };
   }, [filteredPrompts, showCinemaRows]);
 
   if (isLoadingPrompts) {
     return (
-      <section id="prompt-gallery" className="py-8 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8" aria-busy="true">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, idx) => (
+      <section id="prompt-gallery" className="py-6 sm:py-8 max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8" aria-busy="true">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+          {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="rounded-3xl border border-white/[0.07] bg-[#111115]/80 overflow-hidden"
+              className="rounded-2xl border border-white/[0.07] bg-[#111115]/80 overflow-hidden"
             >
-              <div className="w-full pt-[75%] animate-shimmer-bg" />
-              <div className="p-5 space-y-3">
+              <div className="w-full aspect-[4/5] animate-shimmer-bg" />
+              <div className="p-4 space-y-2.5">
                 <div className="h-3 w-20 rounded bg-zinc-800 animate-pulse" />
                 <div className="h-4 w-3/4 rounded bg-zinc-800 animate-pulse" />
                 <div className="h-3 w-full rounded bg-zinc-800/70 animate-pulse" />
@@ -185,7 +172,7 @@ export const PromptGrid: React.FC = () => {
       )}
 
       {showCinemaRows && cinemaSections ? (
-        <div className="space-y-10">
+        <div className="space-y-10 sm:space-y-12">
           <CinemaRow
             title={isSv ? 'Topp 10 — Trendar just nu' : 'Top 10 — Trending Now'}
             subtitle={isSv ? 'Mest gillade och utforskade promptar' : 'Most liked and viewed community prompts'}
@@ -195,8 +182,6 @@ export const PromptGrid: React.FC = () => {
             seeAllLabel={isSv ? 'Visa alla' : 'View all'}
           />
 
-          <CollectionsRow />
-
           <CinemaRow
             title={isSv ? 'Senaste tillskotten' : 'Latest Drops'}
             subtitle={isSv ? 'Nyligen tillagda AI-promptar' : 'Freshly added AI prompts'}
@@ -205,25 +190,30 @@ export const PromptGrid: React.FC = () => {
             seeAllLabel={isSv ? 'Visa alla' : 'View all'}
           />
 
-          {cinemaSections.categoryRows.map(([catKey, items]) => (
-            <CinemaRow
-              key={catKey}
-              title={categoryLabel(catKey)}
-              items={items}
-              onSeeAll={() => setSelectedCategory(catKey)}
-              seeAllLabel={isSv ? 'Se kategori' : 'See category'}
-            />
-          ))}
+          {/* Single clean filterable gallery grid — zero repeated category rows */}
+          <div className="space-y-4">
+            <div className="flex items-end justify-between gap-4 px-1">
+              <div>
+                <h2 className="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2.5">
+                  <span>{isSv ? 'Utforska alla promptar' : 'Explore All Prompts'}</span>
+                  <span className="text-[11px] font-bold text-zinc-500 tracking-normal tabular-nums">
+                    {filteredPrompts.length}
+                  </span>
+                </h2>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  {isSv
+                    ? 'Använd kategorierna och filtren ovan för att smalna av galleriet'
+                    : 'Use the category pills and filters above to narrow the gallery'}
+                </p>
+              </div>
+            </div>
 
-          {cinemaSections.hiddenGems.length > 0 && (
-            <CinemaRow
-              title={isSv ? 'Fler stilar & guldkorn' : 'More Styles & Hidden Gems'}
-              subtitle={isSv ? 'Unika kategorier att upptäcka' : 'Unique styles & categories to explore'}
-              items={cinemaSections.hiddenGems}
-              onSeeAll={() => setViewMode('grid')}
-              seeAllLabel={isSv ? 'Visa alla' : 'View all'}
-            />
-          )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+              {filteredPrompts.map((prompt) => (
+                <PromptCard key={prompt.id} prompt={prompt} />
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">

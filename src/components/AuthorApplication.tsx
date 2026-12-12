@@ -23,7 +23,7 @@ export const AuthorApplication: React.FC = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [status, setStatus] = useState<ApplicationStatus>('idle');
   const [message, setMessage] = useState('');
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(true);
   const [eligibility, setEligibility] = useState<AuthorApplicationEligibility | null>(null);
   const [countdown, setCountdown] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,22 +118,22 @@ export const AuthorApplication: React.FC = () => {
 
   if (isDismissed) {
     return (
-      <section id="become-author" className="border-t border-zinc-800/50 bg-zinc-950 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl shadow-purple-950/10 backdrop-blur-md sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500/20 to-amber-500/20 text-amber-300 ring-1 ring-white/10">
+      <section id="become-author" className="border-t border-white/[0.06] bg-[#070709] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="mx-auto flex max-w-[94rem] flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#101014]/90 p-5 shadow-xl shadow-black/40 backdrop-blur-md sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/20 to-pink-600/20 text-amber-300 ring-1 ring-white/10">
               <Send className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-purple-300">{t('authorBadge')}</p>
-              <h3 className="text-base font-black text-white">{t('authorFormTitle')}</h3>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300/90">{t('authorBadge')}</p>
+              <h3 className="text-sm sm:text-base font-extrabold text-white">{t('authorFormTitle')}</h3>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setIsDismissed(false)}
-            className="rounded-2xl bg-gradient-to-r from-amber-500 to-pink-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-pink-500/20 transition hover:from-amber-400 hover:to-pink-500"
+            className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-amber-500 to-pink-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-pink-500/20 transition hover:from-amber-400 hover:to-pink-500 active:scale-95"
           >
             {t('becomeAuthor')}
           </button>
@@ -143,7 +143,7 @@ export const AuthorApplication: React.FC = () => {
   }
 
   return (
-    <section id="become-author" className="relative overflow-hidden border-t border-zinc-800/50 bg-zinc-950 py-16 sm:py-20">
+    <section id="become-author" className="relative overflow-hidden border-t border-white/[0.06] bg-[#070709] py-10 sm:py-12">
       <div className="absolute left-1/2 top-0 h-72 w-[540px] -translate-x-1/2 rounded-full bg-purple-600/10 blur-[110px]" />
       <div className="absolute bottom-10 right-10 h-64 w-64 rounded-full bg-amber-500/10 blur-[100px]" />
 

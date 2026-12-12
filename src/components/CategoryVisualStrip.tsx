@@ -7,7 +7,7 @@ import { buildAppPath } from '../utils/router';
 import { getPromptImages } from '../utils/images';
 
 export const CategoryVisualStrip: React.FC = () => {
-  const { prompts, selectedCategory, setSelectedCategory } = usePrompts();
+  const { prompts, selectedCategory, setSelectedCategory, isLoadingPrompts } = usePrompts();
   const { language, categoryLabel } = useLanguage();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const isSv = language === 'sv';
@@ -24,17 +24,17 @@ export const CategoryVisualStrip: React.FC = () => {
       }
     });
 
+    // Only show non-empty categories, using the single canonical categoryLabel() everywhere
     const mapped = CANONICAL_CATEGORIES.map((cat) => ({
       key: cat.key,
       slug: getCategorySlug(cat.key) ?? cat.slug,
-      label: isSv ? cat.svName : cat.enName,
+      label: categoryLabel(cat.key),
       count: counts.get(cat.key) ?? 0,
       thumb: thumbs.get(cat.key) ?? '',
-    }));
+    })).filter((cat) => cat.count > 0);
 
-    // Put categories with actual prompts & thumbnails first, sorted by count desc
     return mapped.sort((a, b) => b.count - a.count);
-  }, [prompts, isSv]);
+  }, [prompts, categoryLabel]);
 
   const firstThumb = useMemo(() => {
     for (const p of prompts) {
@@ -47,6 +47,19 @@ export const CategoryVisualStrip: React.FC = () => {
   const scroll = (dir: -1 | 1) => {
     scrollerRef.current?.scrollBy({ left: dir * 420, behavior: 'smooth' });
   };
+
+  if (isLoadingPrompts) {
+    return (
+      <div className="flex items-center gap-2.5 overflow-hidden py-1" aria-busy="true">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="h-[50px] w-32 rounded-xl border border-white/[0.06] animate-shimmer-bg shrink-0"
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="relative group/cats">

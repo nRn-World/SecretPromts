@@ -10,12 +10,13 @@ import { BrandLogo } from './BrandLogo';
 const FEATURED_SLUGS = ['portraits', 'fantasy', 'landscapes', 'digital-art', '3d-anime'];
 
 export const Footer: React.FC = () => {
-  const { t, language } = useLanguage();
-  const { setSelectedCategory, openLegalPage, exportPrompts, goHome } = usePrompts();
+  const { t, language, categoryLabel } = useLanguage();
+  const { prompts, setSelectedCategory, openLegalPage, exportPrompts, goHome } = usePrompts();
   const isSv = language === 'sv';
 
-  const featuredCategories = CANONICAL_CATEGORIES.filter((c) =>
-    FEATURED_SLUGS.includes(c.slug)
+  const activeCategoryKeys = new Set(prompts.map((p) => p.category));
+  const featuredCategories = CANONICAL_CATEGORIES.filter(
+    (c) => FEATURED_SLUGS.includes(c.slug) && (prompts.length === 0 || activeCategoryKeys.has(c.key))
   );
 
   const handleExport = () => {
@@ -24,8 +25,8 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-zinc-800/60 bg-zinc-950 py-12 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="border-t border-white/[0.06] bg-[#070709] py-10">
+      <div className="max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
           {/* Col 1: Brand */}
           <div className="sm:col-span-2 space-y-4">
@@ -75,7 +76,7 @@ export const Footer: React.FC = () => {
                     }}
                     className="hover:text-white transition-colors"
                   >
-                    {isSv ? cat.svName : cat.enName}
+                    {categoryLabel(cat.key)}
                   </a>
                 </li>
               ))}
