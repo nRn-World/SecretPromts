@@ -4,7 +4,7 @@ import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { LanguageSelector } from './LanguageSelector';
-import logoImg from '../../logo/SP-no-bg.png';
+import { BrandLogo } from './BrandLogo';
 import {
   subscribeUserProfile,
   markNotificationsRead,
@@ -67,79 +67,65 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/[0.06] bg-[#08080a]/80 backdrop-blur-xl">
-      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
+      <div className="max-w-[94rem] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-20 gap-1.5 sm:gap-2">
           
-          {/* Logo */}
-          <div className="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0" onClick={goHome}>
-            <div className="relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 p-0.5 shadow-lg shadow-purple-500/10">
-              <div className="flex items-center justify-center w-full h-full bg-zinc-950 rounded-[10px] overflow-hidden p-1">
-                <img src={logoImg} alt="SecretPrompts Logo" className="w-full h-full object-contain" />
-              </div>
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-black text-base sm:text-lg tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-300 to-white animate-shimmer bg-[length:200%_100%] truncate">
-                  SecretPrompts
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs text-zinc-400 font-medium truncate">{t('brandSubtitle')}</p>
-            </div>
+          {/* Left: Editorial Brand Wordmark */}
+          <div className="cursor-pointer min-w-0 shrink-0" onClick={goHome}>
+            <BrandLogo subtitle={t('brandSubtitle')} />
           </div>
 
-          {/* Navigation Tabs */}
-          <nav className="hidden md:flex items-center gap-1 bg-zinc-900/60 p-1.5 rounded-full border border-zinc-800">
-            <button
-              onClick={() => setActiveTab('all')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-                activeTab === 'all'
-                  ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md'
-                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t('gallery')}</span>
-              <span className="bg-zinc-950/40 text-[10px] px-1.5 py-0.5 rounded-full border border-white/10">
-                {prompts.length}
-              </span>
-            </button>
+          {/* Center: Navigation Tabs (only when signed in) */}
+          {!isGuest && (
+            <nav className="hidden md:flex items-center gap-1 bg-white/[0.04] p-1 rounded-full border border-white/10">
+              <button
+                onClick={() => setActiveTab('all')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  activeTab === 'all'
+                    ? 'bg-white text-zinc-950 shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t('gallery')}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === 'all' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-white/10 text-zinc-300'}`}>
+                  {prompts.length}
+                </span>
+              </button>
 
-            {!isGuest && (
               <button
                 onClick={() => setActiveTab('favorites')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                   activeTab === 'favorites'
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md'
-                    : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+                    ? 'bg-white text-zinc-950 shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <Heart className={`w-3.5 h-3.5 ${activeTab === 'favorites' ? 'fill-current' : ''}`} />
                 <span>{t('favorites')}</span>
               </button>
-            )}
 
-            {!isGuest && (
               <button
                 onClick={() => setActiveTab('my-creations')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                   activeTab === 'my-creations'
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md'
-                    : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+                    ? 'bg-white text-zinc-950 shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <FolderGit2 className="w-3.5 h-3.5" />
                 <span>{t('myPrompts')}</span>
                 {customCount > 0 && (
-                  <span className="bg-zinc-950/40 text-[10px] px-1.5 py-0.5 rounded-full border border-white/10">
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === 'my-creations' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-white/10 text-zinc-300'}`}>
                     {customCount}
                   </span>
                 )}
               </button>
-            )}
-          </nav>
+            </nav>
+          )}
 
           {/* Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <LanguageSelector />
 
             {/* Notifications */}
@@ -152,9 +138,9 @@ export const Header: React.FC = () => {
                       markNotificationsRead(user.id!, myProfile.notifications);
                     }
                   }}
-                  className="relative p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition"
+                  className="relative p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition"
                 >
-                  <Bell className="w-5 h-5" />
+                  <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                   {((myProfile?.friendRequests?.length || 0) + (myProfile?.notifications?.filter(n => !n.read).length || 0)) > 0 && (
                     <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-zinc-950"></span>
                   )}
@@ -232,10 +218,10 @@ export const Header: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2 py-1.5">
+            <div className="flex items-center gap-0.5 sm:gap-1 rounded-xl border border-zinc-800 bg-zinc-950 px-1 sm:px-2 py-1 sm:py-1.5">
               <button
                 onClick={() => isGuest ? setIsAuthModalOpen(true) : openUserProfile(user.id!)}
-                className="flex items-center gap-1.5 px-2 py-1 text-xs font-bold text-zinc-300 transition hover:text-white"
+                className="flex items-center gap-1.5 px-1.5 sm:px-2 py-1 text-xs font-bold text-zinc-300 transition hover:text-white"
                 title={isGuest ? t('authGuest') : `${t('authSignedInAs')} ${user.email} (Klicka för din profil)`}
               >
                 <User className="h-3.5 w-3.5 text-purple-400" />
@@ -255,15 +241,15 @@ export const Header: React.FC = () => {
             {isAdmin && (
                 <button
                   onClick={() => setShowAdminPanel(true)}
-                  className="relative flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-amber-400 hover:text-amber-300 transition"
+                  className="relative flex items-center gap-1 px-1.5 sm:px-2 py-1 text-[10px] font-bold text-amber-400 hover:text-amber-300 transition"
                   title={
                     pendingAuthorApps > 0
                       ? t('adminPendingAuthorAppsTitle').replace('{count}', String(pendingAuthorApps))
                       : t('adminPanelTitle')
                   }
                 >
-                  <Shield className="w-3 h-3" />
-                  Admin
+                  <Shield className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                  <span className="hidden sm:inline">Admin</span>
                   {pendingAuthorApps > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-amber-500 text-[9px] font-black text-zinc-950 leading-none">
                       {pendingAuthorApps > 9 ? '9+' : pendingAuthorApps}
@@ -286,11 +272,12 @@ export const Header: React.FC = () => {
             {(isAdmin || isAuthor) && (
               <button
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-pink-600 hover:from-amber-400 hover:to-pink-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-pink-500/20 transition-all active:scale-95"
+                aria-label={t('saveNewPrompt')}
+                title={t('saveNewPrompt')}
+                className="flex items-center justify-center gap-1.5 sm:gap-2 bg-gradient-to-r from-amber-500 to-pink-600 hover:from-amber-400 hover:to-pink-500 text-white font-bold text-xs sm:text-sm p-2 sm:px-4 sm:py-2.5 rounded-xl shadow-lg shadow-pink-500/20 transition-all active:scale-95 shrink-0"
               >
                 <Plus className="w-4 h-4 stroke-[3]" />
                 <span className="hidden sm:inline">{t('saveNewPrompt')}</span>
-                <span className="sm:hidden">{t('saveShort')}</span>
               </button>
             )}
           </div>

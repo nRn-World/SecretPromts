@@ -34,6 +34,7 @@ interface PromptContextType {
   deletePrompt: (id: string) => Promise<void>;
   toggleFavorite: (id: string) => void;
   toggleLike: (id: string) => void;
+  likeOnce: (id: string) => void;
   incrementView: (id: string) => void;
 
   searchQuery: string;
@@ -446,6 +447,13 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  /** Adds at most 1 like per image/prompt (used when copying a prompt). */
+  const likeOnce = (id: string) => {
+    const prompt = prompts.find(p => p.id === id);
+    if (userLikes.has(id) || prompt?.isLiked) return;
+    toggleLike(id);
+  };
+
   const extractVariables = (text: string) => {
     const regex = /\[([^\]]+)\]/g;
     const matches = [];
@@ -572,7 +580,7 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <PromptContext.Provider
       value={{
-        prompts, isLoadingPrompts, addPrompt, updatePrompt, deletePrompt, toggleFavorite, toggleLike, incrementView,
+        prompts, isLoadingPrompts, addPrompt, updatePrompt, deletePrompt, toggleFavorite, toggleLike, likeOnce, incrementView,
         searchQuery, setSearchQuery, selectedCategory, setSelectedCategory,
         selectedModel, setSelectedModel, selectedTag, setSelectedTag,
         selectedTier, setSelectedTier,

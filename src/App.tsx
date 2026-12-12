@@ -20,6 +20,7 @@ import { LegalModal } from './components/LegalModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ParticleBackground } from './components/ParticleBackground';
 import { ToastContainer } from './components/Toast';
+import { QuickZoomLightbox } from './components/QuickZoomLightbox';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useAuth } from './context/AuthContext';
 import { ensureUserProfile } from './firebase/firestore';
@@ -53,7 +54,7 @@ export default function App() {
               <Header />
 
               {/* Main interactive content */}
-              <main className="flex-1">
+              <main className="relative z-10 flex-1">
                 <CategoryLandingHeader />
                 <Hero />
                 <Filters />
@@ -70,6 +71,7 @@ export default function App() {
               <ManageCategoriesModal />
               <EditPromptModal />
               <UserProfileModal />
+              <QuickZoomLightbox />
               <ToastContainer />
 
               {/* Professional Footer */}

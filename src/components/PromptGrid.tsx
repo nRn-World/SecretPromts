@@ -3,6 +3,7 @@ import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PromptCard } from './PromptCard';
 import { CinemaRow } from './CinemaRow';
+import { CollectionsRow } from './CollectionsRow';
 import { Sparkles, Heart, FolderPlus, RotateCcw, Film, LayoutGrid } from 'lucide-react';
 import { getDateSortValue } from '../utils/date';
 
@@ -31,7 +32,7 @@ export const PromptGrid: React.FC = () => {
     selectedModel === 'Alla' &&
     selectedTier === 'all' &&
     !searchQuery.trim() &&
-    !selectedTag;
+    (!selectedTag || selectedTag === 'Alla');
 
   const showCinemaRows = isDefaultHomeView && viewMode === 'cinema';
 
@@ -40,7 +41,7 @@ export const PromptGrid: React.FC = () => {
 
     const trending = [...filteredPrompts]
       .sort((a, b) => ((b.likesCount ?? 0) * 3 + (b.viewCount ?? 0)) - ((a.likesCount ?? 0) * 3 + (a.viewCount ?? 0)))
-      .slice(0, 12);
+      .slice(0, 10);
 
     const latest = [...filteredPrompts]
       .sort((a, b) => getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt))
@@ -56,10 +57,13 @@ export const PromptGrid: React.FC = () => {
 
     const categoryRows = Array.from(byCategory.entries())
       .filter(([, list]) => list.length >= 2)
-      .sort((a, b) => b[1].length - a[1].length)
-      .slice(0, 6);
+      .sort((a, b) => b[1].length - a[1].length);
 
-    return { trending, latest, categoryRows };
+    const hiddenGems = Array.from(byCategory.entries())
+      .filter(([, list]) => list.length === 1)
+      .flatMap(([, list]) => list);
+
+    return { trending, latest, categoryRows, hiddenGems };
   }, [filteredPrompts, showCinemaRows]);
 
   if (isLoadingPrompts) {
@@ -147,15 +151,15 @@ export const PromptGrid: React.FC = () => {
   }
 
   return (
-    <section id="prompt-gallery" className="py-6 sm:py-8 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="prompt-gallery" className="py-5 sm:py-7 max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
       {/* Cinema Rows vs Full Grid Toggle (shown on default Home view) */}
       {isDefaultHomeView && (
-        <div className="flex items-center justify-end mb-5">
-          <div className="inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10">
+        <div className="flex items-center justify-stretch sm:justify-end mb-4 sm:mb-5">
+          <div className="w-full sm:w-auto flex sm:inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10">
             <button
               type="button"
               onClick={() => setViewMode('cinema')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === 'cinema'
                   ? 'bg-white text-zinc-950 shadow-sm'
                   : 'text-zinc-400 hover:text-white'
@@ -167,7 +171,7 @@ export const PromptGrid: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 viewMode === 'grid'
                   ? 'bg-white text-zinc-950 shadow-sm'
                   : 'text-zinc-400 hover:text-white'
@@ -183,12 +187,15 @@ export const PromptGrid: React.FC = () => {
       {showCinemaRows && cinemaSections ? (
         <div className="space-y-10">
           <CinemaRow
-            title={isSv ? 'Trendar just nu' : 'Trending Now'}
+            title={isSv ? 'Topp 10 — Trendar just nu' : 'Top 10 — Trending Now'}
             subtitle={isSv ? 'Mest gillade och utforskade promptar' : 'Most liked and viewed community prompts'}
             items={cinemaSections.trending}
+            ranked
             onSeeAll={() => setViewMode('grid')}
             seeAllLabel={isSv ? 'Visa alla' : 'View all'}
           />
+
+          <CollectionsRow />
 
           <CinemaRow
             title={isSv ? 'Senaste tillskotten' : 'Latest Drops'}
@@ -207,9 +214,19 @@ export const PromptGrid: React.FC = () => {
               seeAllLabel={isSv ? 'Se kategori' : 'See category'}
             />
           ))}
+
+          {cinemaSections.hiddenGems.length > 0 && (
+            <CinemaRow
+              title={isSv ? 'Fler stilar & guldkorn' : 'More Styles & Hidden Gems'}
+              subtitle={isSv ? 'Unika kategorier att upptäcka' : 'Unique styles & categories to explore'}
+              items={cinemaSections.hiddenGems}
+              onSeeAll={() => setViewMode('grid')}
+              seeAllLabel={isSv ? 'Visa alla' : 'View all'}
+            />
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
           {filteredPrompts.map((prompt) => (
             <PromptCard key={prompt.id} prompt={prompt} />
           ))}

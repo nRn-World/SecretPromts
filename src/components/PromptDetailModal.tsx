@@ -38,7 +38,7 @@ export const PromptDetailModal: React.FC = () => {
 };
 
 const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) => {
-  const { setSelectedPromptForDetail, toggleFavorite, toggleLike, openUserProfile, prompts, isAdmin } = usePrompts();
+  const { setSelectedPromptForDetail, toggleFavorite, toggleLike, likeOnce, openUserProfile, prompts, isAdmin } = usePrompts();
   const { t, categoryLabel, promptTitle, promptDescription, tagLabel, language } = useLanguage();
   const { isGuest, user, setIsAuthModalOpen } = useAuth();
 
@@ -164,8 +164,17 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
   const customizedPromptText = getCustomizedPrompt();
 
   const handleCopy = async () => {
+    if (isGuest) {
+      showToast(
+        language === 'sv' ? 'Du måste logga in för att kopiera prompten!' : 'You need to sign in to copy this prompt!',
+        'warning'
+      );
+      setIsAuthModalOpen(true);
+      return;
+    }
     const ok = await copyToClipboard(customizedPromptText);
     if (!ok) return;
+    likeOnce(prompt.id);
     setCopied(true);
     showToast(language === 'sv' ? 'Kopierad!' : 'Copied!', 'success');
 
@@ -496,7 +505,7 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
           )}
 
           {/* Dynamic Variable Customizer Box with Preset suggestions (Tip 8) */}
-          {!isPremiumLocked && prompt.variables && prompt.variables.length > 0 && (
+          {!isPremiumLocked && !isGuest && prompt.variables && prompt.variables.length > 0 && (
             <div className="bg-zinc-950/60 p-5 rounded-2xl border border-zinc-800 space-y-4">
               
               <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wide">
@@ -559,8 +568,42 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
             </div>
           )}
 
+          {/* Guest Login Gate — guests cannot view or copy the full prompt */}
+          {!isPremiumLocked && isGuest && (
+            <div className="relative rounded-2xl border border-white/15 bg-zinc-950/90 p-5 overflow-hidden space-y-4">
+              <div className="space-y-1.5 select-none pointer-events-none" aria-hidden="true">
+                <p className="text-xs font-mono text-zinc-400">
+                  {prompt.promptText.slice(0, 36)}…
+                </p>
+                <p className="text-xs font-mono text-zinc-500 blur-sm">
+                  cinematic lighting, ultra-detailed 8k editorial photography, shallow depth of field --ar {prompt.aspectRatio}
+                </p>
+                <p className="text-xs font-mono text-zinc-600 blur-sm">
+                  dramatic studio rim light, film grain, color graded masterpiece, sharp focus
+                </p>
+              </div>
+              <div className="pt-2 border-t border-white/10 flex flex-col items-center text-center gap-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-white">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>
+                    {language === 'sv'
+                      ? 'Logga in för att se & kopiera hela prompten'
+                      : 'Sign in to view & copy the full prompt'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAuthModalOpen(true)}
+                  className="w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-black text-xs sm:text-sm transition-all active:scale-[0.98]"
+                >
+                  {language === 'sv' ? 'Logga in / Skapa gratiskonto' : 'Sign in / Create free account'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Final Prompt Output Box with Confetti burst relative target (Tip 2) */}
-          {!isPremiumLocked && (
+          {!isPremiumLocked && !isGuest && (
             <div className="space-y-2">
               
               <div className="flex items-center justify-between">
@@ -627,7 +670,7 @@ const PromptDetailModalInner: React.FC<{ prompt: PromptItem }> = ({ prompt }) =>
           )}
 
           {/* Negative Prompt */}
-          {!isPremiumLocked && prompt.negativePrompt && (
+          {!isPremiumLocked && !isGuest && prompt.negativePrompt && (
             <div className="space-y-2 pt-3 border-t border-zinc-800/40">
               <label className="text-[11px] font-black text-pink-500 uppercase tracking-widest block">
                 {t('negativePromptAvoid')}
