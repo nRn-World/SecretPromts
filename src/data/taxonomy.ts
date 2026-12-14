@@ -14,7 +14,7 @@ export interface CategoryMeta {
 }
 
 export const SITE_ORIGIN = 'https://nrnworld.one';
-export const SITE_BASE_PATH = '/SecretPromts';
+export const SITE_BASE_PATH = '/SecretPrompts';
 export const SITE_URL = `${SITE_ORIGIN}${SITE_BASE_PATH}`;
 export const OWNER_EMAIL = 'bynrnworld@gmail.com';
 export const SITE_NAME = 'SecretPrompts';
@@ -73,7 +73,7 @@ export const CANONICAL_CATEGORIES: readonly CategoryMeta[] = [
     slug: '3d-anime',
     enName: '3D & Anime',
     svName: '3D & Anime',
-    seoTitle: 'AI 3D Render & Anime Prompts — Pixar, Octane & Stylized | SecretPrompts',
+    seoTitle: 'AI 3D Render & Anime Prompts — Stylized 3D & Octane | SecretPrompts',
     seoDescription: 'Curated 3D character render and anime AI prompts with reference images. Copy ready-to-use prompts for Midjourney, Gemini & Nano Banana.',
   },
   {

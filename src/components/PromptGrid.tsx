@@ -1,95 +1,33 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { usePrompts } from '../context/PromptContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PromptCard } from './PromptCard';
-import { CinemaRow } from './CinemaRow';
-import { CollectionsRow } from './CollectionsRow';
-import { Sparkles, Heart, FolderPlus, RotateCcw, Film, LayoutGrid } from 'lucide-react';
-import { getDateSortValue } from '../utils/date';
+import { Sparkles, Heart, FolderPlus, RotateCcw } from 'lucide-react';
 
 export const PromptGrid: React.FC = () => {
   const {
     filteredPrompts,
-    isLoadingPrompts,
     activeTab,
     setIsCreateModalOpen,
     searchQuery,
-    selectedCategory,
-    setSelectedCategory,
-    selectedModel,
-    selectedTag,
-    selectedTier,
     isAdmin,
     goHome,
   } = usePrompts();
-  const { t, language, categoryLabel } = useLanguage();
+  const { t, language } = useLanguage();
   const isSv = language === 'sv';
-  const [viewMode, setViewMode] = useState<'cinema' | 'grid'>('cinema');
 
-  const isDefaultHomeView =
-    activeTab === 'all' &&
-    selectedCategory === 'Alla' &&
-    selectedModel === 'Alla' &&
-    selectedTier === 'all' &&
-    !searchQuery.trim() &&
-    (!selectedTag || selectedTag === 'Alla');
-
-  const showCinemaRows = isDefaultHomeView && viewMode === 'cinema';
-
-  const cinemaSections = useMemo(() => {
-    if (!showCinemaRows) return null;
-
-    const trending = [...filteredPrompts]
-      .sort((a, b) => ((b.likesCount ?? 0) * 3 + (b.viewCount ?? 0)) - ((a.likesCount ?? 0) * 3 + (a.viewCount ?? 0)))
-      .slice(0, 10);
-
-    const latest = [...filteredPrompts]
-      .sort((a, b) => getDateSortValue(b.createdAt) - getDateSortValue(a.createdAt))
-      .slice(0, 12);
-
-    const byCategory = new Map<string, typeof filteredPrompts>();
-    filteredPrompts.forEach((p) => {
-      const key = p.category || 'Övrigt';
-      const list = byCategory.get(key) ?? [];
-      list.push(p);
-      byCategory.set(key, list);
+  // Deduplicate prompts strictly so no card ever repeats on the page
+  const uniquePrompts = useMemo(() => {
+    const seen = new Set<string>();
+    return filteredPrompts.filter((p) => {
+      const key = p.id || p.title;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
+  }, [filteredPrompts]);
 
-    const categoryRows = Array.from(byCategory.entries())
-      .filter(([, list]) => list.length >= 2)
-      .sort((a, b) => b[1].length - a[1].length);
-
-    const hiddenGems = Array.from(byCategory.entries())
-      .filter(([, list]) => list.length === 1)
-      .flatMap(([, list]) => list);
-
-    return { trending, latest, categoryRows, hiddenGems };
-  }, [filteredPrompts, showCinemaRows]);
-
-  if (isLoadingPrompts) {
-    return (
-      <section id="prompt-gallery" className="py-8 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8" aria-busy="true">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="rounded-3xl border border-white/[0.07] bg-[#111115]/80 overflow-hidden"
-            >
-              <div className="w-full pt-[75%] animate-shimmer-bg" />
-              <div className="p-5 space-y-3">
-                <div className="h-3 w-20 rounded bg-zinc-800 animate-pulse" />
-                <div className="h-4 w-3/4 rounded bg-zinc-800 animate-pulse" />
-                <div className="h-3 w-full rounded bg-zinc-800/70 animate-pulse" />
-                <div className="h-9 w-full rounded-xl bg-zinc-800/80 animate-pulse mt-2" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  if (filteredPrompts.length === 0) {
+  if (uniquePrompts.length === 0) {
     return (
       <section id="prompt-gallery" className="py-16 text-center max-w-md mx-auto px-4">
         {activeTab === 'favorites' && (
@@ -98,7 +36,7 @@ export const PromptGrid: React.FC = () => {
               <Heart className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-white">{t('noFavoritesTitle')}</h3>
-            <p className="mt-2 text-sm text-zinc-400">{t('noFavoritesText')}</p>
+            <p className="mt-2 text-sm text-zinc-300">{t('noFavoritesText')}</p>
           </div>
         )}
 
@@ -108,12 +46,12 @@ export const PromptGrid: React.FC = () => {
               <FolderPlus className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-white">{t('noCustomTitle')}</h3>
-            <p className="mt-2 text-sm text-zinc-400">{t('noCustomText')}</p>
+            <p className="mt-2 text-sm text-zinc-300">{t('noCustomText')}</p>
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="mt-6 px-4 py-2 bg-white text-zinc-950 font-bold text-xs rounded-xl shadow-md"
+                className="mt-6 px-4 py-2.5 min-h-[44px] bg-white text-zinc-950 font-bold text-xs rounded-xl shadow-md"
               >
                 {t('saveNewPrompt')}
               </button>
@@ -129,7 +67,7 @@ export const PromptGrid: React.FC = () => {
             <h3 className="text-lg font-bold text-white">
               {isSv ? 'Inga promptar hittades' : 'No prompts found'}
             </h3>
-            <p className="mt-2 text-sm text-zinc-400">
+            <p className="mt-2 text-sm text-zinc-300">
               {searchQuery
                 ? t('noResultsText', { query: searchQuery })
                 : (isSv
@@ -139,7 +77,7 @@ export const PromptGrid: React.FC = () => {
             <button
               type="button"
               onClick={goHome}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition-colors"
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{isSv ? 'Visa alla promptar' : 'Show all prompts'}</span>
@@ -151,87 +89,18 @@ export const PromptGrid: React.FC = () => {
   }
 
   return (
-    <section id="prompt-gallery" className="py-5 sm:py-7 max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Cinema Rows vs Full Grid Toggle (shown on default Home view) */}
-      {isDefaultHomeView && (
-        <div className="flex items-center justify-stretch sm:justify-end mb-4 sm:mb-5">
-          <div className="w-full sm:w-auto flex sm:inline-flex items-center p-1 rounded-xl bg-white/[0.04] border border-white/10">
-            <button
-              type="button"
-              onClick={() => setViewMode('cinema')}
-              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'cinema'
-                  ? 'bg-white text-zinc-950 shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>{isSv ? 'Cinema-rader' : 'Cinema Rows'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-white text-zinc-950 shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>{isSv ? 'Alla i rutnät' : 'All Grid'}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showCinemaRows && cinemaSections ? (
-        <div className="space-y-10">
-          <CinemaRow
-            title={isSv ? 'Topp 10 — Trendar just nu' : 'Top 10 — Trending Now'}
-            subtitle={isSv ? 'Mest gillade och utforskade promptar' : 'Most liked and viewed community prompts'}
-            items={cinemaSections.trending}
-            ranked
-            onSeeAll={() => setViewMode('grid')}
-            seeAllLabel={isSv ? 'Visa alla' : 'View all'}
-          />
-
-          <CollectionsRow />
-
-          <CinemaRow
-            title={isSv ? 'Senaste tillskotten' : 'Latest Drops'}
-            subtitle={isSv ? 'Nyligen tillagda AI-promptar' : 'Freshly added AI prompts'}
-            items={cinemaSections.latest}
-            onSeeAll={() => setViewMode('grid')}
-            seeAllLabel={isSv ? 'Visa alla' : 'View all'}
-          />
-
-          {cinemaSections.categoryRows.map(([catKey, items]) => (
-            <CinemaRow
-              key={catKey}
-              title={categoryLabel(catKey)}
-              items={items}
-              onSeeAll={() => setSelectedCategory(catKey)}
-              seeAllLabel={isSv ? 'Se kategori' : 'See category'}
-            />
-          ))}
-
-          {cinemaSections.hiddenGems.length > 0 && (
-            <CinemaRow
-              title={isSv ? 'Fler stilar & guldkorn' : 'More Styles & Hidden Gems'}
-              subtitle={isSv ? 'Unika kategorier att upptäcka' : 'Unique styles & categories to explore'}
-              items={cinemaSections.hiddenGems}
-              onSeeAll={() => setViewMode('grid')}
-              seeAllLabel={isSv ? 'Visa alla' : 'View all'}
-            />
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
-          {filteredPrompts.map((prompt) => (
-            <PromptCard key={prompt.id} prompt={prompt} />
-          ))}
-        </div>
-      )}
+    <section id="prompt-gallery" className="py-6 sm:py-8 max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between gap-4 mb-5">
+        <h2 className="text-lg sm:text-xl font-bold text-white">
+          {isSv ? 'Alla promptar' : 'Prompt Directory'}
+          <span className="ml-2 text-sm font-normal text-zinc-400">({uniquePrompts.length})</span>
+        </h2>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        {uniquePrompts.map((prompt) => (
+          <PromptCard key={prompt.id} prompt={prompt} />
+        ))}
+      </div>
     </section>
   );
 };

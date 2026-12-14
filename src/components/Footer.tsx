@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Download, ShieldAlert, Mail } from 'lucide-react';
+import { Download, ShieldAlert, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePrompts } from '../context/PromptContext';
 import { CANONICAL_CATEGORIES, OWNER_EMAIL } from '../data/taxonomy';
@@ -10,12 +10,13 @@ import { BrandLogo } from './BrandLogo';
 const FEATURED_SLUGS = ['portraits', 'fantasy', 'landscapes', 'digital-art', '3d-anime'];
 
 export const Footer: React.FC = () => {
-  const { t, language } = useLanguage();
-  const { setSelectedCategory, openLegalPage, exportPrompts, goHome } = usePrompts();
+  const { t, language, categoryLabel } = useLanguage();
+  const { prompts, setSelectedCategory, openLegalPage, exportPrompts, goHome } = usePrompts();
   const isSv = language === 'sv';
 
-  const featuredCategories = CANONICAL_CATEGORIES.filter((c) =>
-    FEATURED_SLUGS.includes(c.slug)
+  const activeCategoryKeys = new Set(prompts.map((p) => p.category));
+  const featuredCategories = CANONICAL_CATEGORIES.filter(
+    (c) => FEATURED_SLUGS.includes(c.slug) && (prompts.length === 0 || activeCategoryKeys.has(c.key))
   );
 
   const handleExport = () => {
@@ -24,8 +25,8 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-zinc-800/60 bg-zinc-950 py-12 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="relative z-10 border-t border-white/[0.06] bg-[#070709] py-10">
+      <div className="max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-8">
           {/* Col 1: Brand */}
           <div className="sm:col-span-2 space-y-4">
@@ -75,7 +76,7 @@ export const Footer: React.FC = () => {
                     }}
                     className="hover:text-white transition-colors"
                   >
-                    {isSv ? cat.svName : cat.enName}
+                    {categoryLabel(cat.key)}
                   </a>
                 </li>
               ))}
@@ -139,13 +140,15 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] text-zinc-500 text-center sm:text-left">
-            &copy; {new Date().getFullYear()} SecretPrompts. {t('footerRights')}
+          <p className="text-xs text-zinc-400 text-center sm:text-left">
+            &copy; {new Date().getFullYear()} SecretPrompts by{' '}
+            <a href="https://nrnworld.one/" className="text-blue-400 hover:text-blue-300 underline">nRnWorld</a>. {t('footerRights')}
           </p>
-          <div className="flex items-center gap-1 text-[10px] text-zinc-500">
-            <span>{t('builtWith')}</span>
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            <span>React &amp; Tailwind CSS</span>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-400">
+            <a href="https://nrnworld.one/about/" className="hover:text-white transition-colors">About nRnWorld</a>
+            <a href="https://nrnworld.one/guides/" className="hover:text-white transition-colors">Guides</a>
+            <a href="https://nrnworld.one/terms/" className="hover:text-white transition-colors">Site Terms</a>
+            <a href="https://nrnworld.one/privacy/" className="hover:text-white transition-colors">Site Privacy</a>
           </div>
         </div>
       </div>

@@ -19,7 +19,7 @@ const SORT_OPTIONS = [
 export const Filters: React.FC = () => {
   const { t, language } = useLanguage();
   const {
-    sortBy, setSortBy, filteredPrompts, isAdmin,
+    sortBy, setSortBy, filteredPrompts, isAdmin, isLoadingPrompts,
     setIsManageCategoriesOpen, setIsAdminLoginOpen,
     selectedCategory, selectedModel, setSelectedModel,
     selectedTier, setSelectedTier, goHome,
@@ -49,10 +49,14 @@ export const Filters: React.FC = () => {
           <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.14em] sm:tracking-[0.18em] text-zinc-400 whitespace-nowrap">
             {isSv ? 'Utforska kategorier' : 'Browse Categories'}
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-bold text-zinc-400 tabular-nums whitespace-nowrap shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            {filteredPrompts.length} <span className="hidden xs:inline sm:inline">{t('prompts')}</span>
-          </span>
+          {isLoadingPrompts ? (
+            <span className="h-5 w-20 rounded-full animate-shimmer-bg shrink-0" aria-hidden="true" />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10px] font-bold text-zinc-400 tabular-nums whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              {filteredPrompts.length} <span className="hidden xs:inline sm:inline">{t('prompts')}</span>
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

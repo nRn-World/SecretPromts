@@ -2,52 +2,11 @@ import React from 'react';
 
 export const ParticleBackground: React.FC = () => {
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ backgroundColor: '#171717' }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '100%', margin: 'auto', width: '90vw' }}>
-        <div className="line" />
-        <div className="line" />
-        <div className="line" />
-      </div>
-      <style>{`
-        .line {
-          position: absolute;
-          width: 1px;
-          height: 100%;
-          top: 0;
-          left: 50%;
-          background: rgba(255, 255, 255, 0.1);
-          overflow: hidden;
-        }
-        .line::after {
-          content: '';
-          display: block;
-          position: absolute;
-          height: 15vh;
-          width: 100%;
-          top: -50%;
-          left: 0;
-          background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #ffffff 75%, #ffffff 100%);
-          animation: drop 7s 0s infinite;
-          animation-fill-mode: forwards;
-          animation-timing-function: cubic-bezier(0.4, 0.26, 0, 0.97);
-        }
-        .line:nth-child(1) {
-          margin-left: -25%;
-        }
-        .line:nth-child(1)::after {
-          animation-delay: 2s;
-        }
-        .line:nth-child(3) {
-          margin-left: 25%;
-        }
-        .line:nth-child(3)::after {
-          animation-delay: 2.5s;
-        }
-        @keyframes drop {
-          0% { top: -50%; }
-          100% { top: 110%; }
-        }
-      `}</style>
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#070709]"
+    >
+      <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-gradient-to-b from-amber-500/[0.06] via-pink-600/[0.04] to-transparent blur-[120px]" />
     </div>
   );
 };

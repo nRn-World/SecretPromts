@@ -20,6 +20,14 @@ interface PromptCardProps {
   prompt: PromptItem;
 }
 
+function truncateAtWord(text: string, maxChars = 88): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const sliced = clean.slice(0, maxChars);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return `${(lastSpace > 40 ? sliced.slice(0, lastSpace) : sliced).replace(/[.,;:!?-]+$/, '')}…`;
+}
+
 export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
   const {
     toggleFavorite, toggleLike, likeOnce, setSelectedPromptForDetail,
@@ -122,7 +130,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
           e.preventDefault();
           openDetail();
         }}
-        className="relative block w-full pt-[84%] overflow-hidden bg-zinc-950 focus:outline-none"
+        className="relative block w-full aspect-[4/5] overflow-hidden bg-zinc-950 focus:outline-none"
         aria-label={displayTitle}
       >
         <PromptThumbnail images={promptImages} alt={displayTitle} />
@@ -234,13 +242,13 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
       </a>
 
       {/* Card Body */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-2.5">
-        <div className="space-y-1">
+      <div className="p-3.5 flex-1 flex flex-col gap-2.5">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] uppercase font-black text-theme-accent tracking-wider bg-theme-accent/10 px-2 py-0.5 rounded-md border border-theme-accent/20 truncate">
+            <span className="text-[10px] uppercase font-bold text-amber-300/90 tracking-wider bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20 truncate">
               {categoryLabel(prompt.category)}
             </span>
-            <span className="text-[10px] text-zinc-500 font-medium shrink-0">
+            <span className="text-[10px] text-zinc-500 font-medium shrink-0 tabular-nums">
               {formatSavedDate(prompt.createdAt)}
             </span>
           </div>
@@ -248,21 +256,24 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
           <a
             href={promptUrl}
             onClick={(e) => { e.preventDefault(); openDetail(); }}
-            className="block text-sm sm:text-base font-extrabold text-white group-hover:text-theme-accent transition-colors line-clamp-1 focus:outline-none focus:underline"
+            className="block text-sm font-extrabold text-white group-hover:text-amber-300 transition-colors line-clamp-1 focus:outline-none focus:underline"
           >
             {displayTitle}
           </a>
 
-          <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-            {prompt.description ||
-              (isGuest
-                ? (language === 'sv' ? 'Logga in för att se & kopiera hela prompten.' : 'Sign in to view & copy the full prompt.')
-                : prompt.promptText)}
+          <p className="text-xs text-zinc-400 line-clamp-2 leading-[1.45] h-[2.175rem]">
+            {truncateAtWord(
+              prompt.description ||
+                (isGuest
+                  ? (language === 'sv' ? 'Logga in för att se & kopiera hela prompten.' : 'Sign in to view & copy the full prompt.')
+                  : prompt.promptText),
+              88
+            )}
           </p>
         </div>
 
-        {/* Always-visible 1-click Copy Prompt + Share + Copy Counter */}
-        <div className="mt-auto pt-1 space-y-1.5">
+        {/* Always-visible 1-click Copy Prompt + Share */}
+        <div className="pt-0.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -314,7 +325,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); openUserProfile(prompt.authorId!); }}
-          className="group/author flex items-center gap-2 px-4 py-3 hover:bg-theme-accent/5 border-t border-zinc-800/60 transition-all duration-200 w-full text-left"
+          className="group/author flex items-center gap-2 px-3.5 py-2.5 hover:bg-white/[0.03] border-t border-white/[0.06] transition-all duration-200 w-full text-left"
           title={`Visa ${prompt.authorName}s profil`}
         >
           <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-[9px] font-black text-white shrink-0 overflow-hidden">

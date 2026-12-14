@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext';
 import { getPromptImages } from '../utils/images';
 import { copyToClipboard } from '../utils/clipboard';
 import { showToast } from './Toast';
-import { Marquee } from './Marquee';
 
 function isWideAspect(ar?: string): boolean {
   if (!ar) return false;
@@ -20,7 +19,7 @@ export const Hero: React.FC = () => {
   const {
     prompts, searchQuery, setSearchQuery, selectedCategory,
     setSelectedPromptForDetail, incrementView, likeOnce, isAdmin,
-    totalPrompts, totalLikes,
+    totalPrompts, totalLikes, isLoadingPrompts,
   } = usePrompts();
   const { t, language, promptTitle, categoryLabel } = useLanguage();
   const { isGuest, setIsAuthModalOpen } = useAuth();
@@ -154,47 +153,54 @@ export const Hero: React.FC = () => {
       )}
 
       {/* FOREGROUND EDITORIAL CONTENT */}
-      <div className="relative z-10 w-full max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5 sm:pt-8 sm:pb-6">
+      <div className="relative z-10 w-full max-w-[94rem] mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-6 sm:pt-10 sm:pb-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          {/* Left A24 / Netflix Editorial Block */}
-          <div className="max-w-xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em]">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/12 backdrop-blur-md border border-white/15 text-white">
-                <Sparkles className="w-3 h-3 text-amber-400" />
-                {isSv ? 'Utvald Prompt' : 'Featured Prompt'}
-              </span>
-              {active && (
-                <>
-                  <span className="px-2 py-1 rounded-md bg-black/55 backdrop-blur-md border border-white/10 text-zinc-200">
-                    {active.model}
-                  </span>
-                  <span className="px-2 py-1 rounded-md bg-black/55 backdrop-blur-md border border-white/10 text-zinc-300">
-                    AR {active.aspectRatio}
-                  </span>
-                  <span className="px-2 py-1 rounded-md bg-black/55 backdrop-blur-md border border-white/10 text-purple-200">
-                    {categoryLabel(active.category)}
-                  </span>
-                </>
-              )}
+          {/* Left Editorial Value Proposition + Featured Spotlight */}
+          <div className="max-w-xl space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/15 to-pink-600/15 backdrop-blur-md border border-amber-400/25 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
+              <Sparkles className="w-3 h-3 text-amber-400" />
+              <span>{isSv ? 'Kopierbara AI-bildprompts' : 'Copy-Ready AI Image Prompts'}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white uppercase leading-[1.02] drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
-              {displayTitle}
+            <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-black tracking-tight text-white leading-[1.08] drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
+              {isSv
+                ? 'Kurerade AI-bildprompts, klara att kopiera.'
+                : 'Curated AI Image Prompts, Ready to Copy.'}
             </h1>
 
-            <p className="text-xs sm:text-sm text-zinc-200/90 leading-snug line-clamp-2 drop-shadow">
-              {active?.description || t('heroDescription')}
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-lg drop-shadow">
+              {isSv
+                ? 'Utforska testade porträtt, scener och stilar med färdiga resultat för Nano Banana, Midjourney och Gemini — kopiera valfri prompt med ett klick.'
+                : 'Browse tested portraits, scenes, and styles with real results for Nano Banana, Midjourney, and Gemini — copy any prompt in one click.'}
             </p>
 
+            {/* Featured Prompt Context Chip */}
+            {active && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-zinc-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/12">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  <span className="text-zinc-400">{isSv ? 'Utvald:' : 'Featured:'}</span>
+                  <span className="text-white font-bold">{displayTitle}</span>
+                </span>
+                <span className="px-2 py-1 rounded-lg bg-black/55 backdrop-blur-md border border-white/10 text-zinc-300 text-[10px] font-bold">
+                  {active.model}
+                </span>
+                <span className="px-2 py-1 rounded-lg bg-black/55 backdrop-blur-md border border-white/10 text-zinc-300 text-[10px] font-bold">
+                  {categoryLabel(active.category)}
+                </span>
+              </div>
+            )}
+
             {/* Primary Action Buttons */}
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleCopyFeatured}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-black uppercase tracking-wider shadow-xl shadow-black/50 transition-all active:scale-95"
+                disabled={!active}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-600 hover:from-amber-400 hover:to-pink-500 text-white text-xs font-extrabold tracking-wide shadow-lg shadow-pink-600/25 transition-all active:scale-95 disabled:opacity-50"
               >
                 {copiedId === active?.id ? (
-                  <><Check className="w-4 h-4 text-emerald-600" /><span>{isSv ? 'Kopierad!' : 'Copied!'}</span></>
+                  <><Check className="w-4 h-4 text-white" /><span>{isSv ? 'Kopierad!' : 'Copied!'}</span></>
                 ) : isPremium && !isAdmin ? (
                   <><Lock className="w-3.5 h-3.5" /><span>{isSv ? 'Lås upp' : 'Unlock'}</span></>
                 ) : (
@@ -205,16 +211,18 @@ export const Hero: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenFeatured}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/12 hover:bg-white/22 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
+                disabled={!active}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white text-xs font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>{isSv ? 'Utforska' : 'Explore'}</span>
+                <span>{isSv ? 'Visa prompt' : 'View Prompt'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSurpriseMe}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-black/45 hover:bg-black/70 backdrop-blur-md border border-white/15 text-zinc-200 hover:text-white text-xs font-bold transition-all active:scale-95"
+                disabled={prompts.length === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-black/50 hover:bg-black/75 backdrop-blur-md border border-white/12 text-zinc-200 hover:text-white text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
                 title={isSv ? 'Öppna en slumpad prompt' : 'Open a random prompt'}
               >
                 <Shuffle className="w-3.5 h-3.5 text-amber-400" />
@@ -222,9 +230,9 @@ export const Hero: React.FC = () => {
               </button>
             </div>
 
-            {/* Integrated Sleek Search Bar + Telemetry */}
+            {/* Integrated Sleek Search Bar + Loading-Safe Telemetry */}
             <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <div className="relative flex-1 flex items-center bg-black/55 hover:bg-black/65 focus-within:bg-black/80 backdrop-blur-xl rounded-xl border border-white/15 focus-within:border-white/35 transition-colors">
+              <div className="relative flex-1 flex items-center bg-black/60 hover:bg-black/70 focus-within:bg-black/85 backdrop-blur-xl rounded-xl border border-white/15 focus-within:border-amber-400/50 transition-colors">
                 <Search className="absolute left-3 w-4 h-4 text-zinc-400" />
                 <input
                   id="hero-prompt-search"
@@ -233,7 +241,7 @@ export const Hero: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('searchPlaceholder')}
-                  className="w-full pl-9 pr-14 py-2 bg-transparent text-xs text-white placeholder-zinc-400 focus:outline-none font-medium"
+                  className="w-full pl-9 pr-14 py-2.5 bg-transparent text-xs text-white placeholder-zinc-400 focus:outline-none font-medium"
                 />
                 {searchQuery && (
                   <button
@@ -246,17 +254,27 @@ export const Hero: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-3 text-[11px] text-zinc-300 shrink-0 px-1 drop-shadow">
-                <span><strong className="text-white font-black">{totalPrompts}+</strong> {t('statsPrompts')}</span>
-                <span className="text-white/25">•</span>
-                <span><strong className="text-white font-black">{totalLikes}+</strong> {t('statsLikes')}</span>
-              </div>
+              {isLoadingPrompts || totalPrompts === 0 ? (
+                <div className="flex items-center gap-2 shrink-0 px-1" aria-hidden="true">
+                  <span className="h-3.5 w-16 rounded-full animate-shimmer-bg" />
+                  <span className="h-3.5 w-14 rounded-full animate-shimmer-bg" />
+                </div>
+              ) : (
+                <div className="flex items-center gap-2.5 text-[11px] text-zinc-300 shrink-0 px-1 drop-shadow">
+                  <span><strong className="text-white font-bold tabular-nums">{totalPrompts}</strong> {t('statsPrompts')}</span>
+                  {totalLikes > 0 && (
+                    <>
+                      <span className="text-white/25">•</span>
+                      <span><strong className="text-white font-bold tabular-nums">{totalLikes}</strong> {t('statsLikes')}</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
     </section>
-    <Marquee />
     </>
   );
 };

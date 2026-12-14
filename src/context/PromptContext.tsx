@@ -17,6 +17,7 @@ import {
   parseRoute,
 } from '../utils/router';
 import { updateSeoMetadata } from '../utils/seo';
+import { filterAndSanitizePrompts } from '../utils/promptSanitizer';
 import {
   subscribePrompts, addPrompt as addPromptFS, updatePrompt as updatePromptFS,
   deletePrompt as deletePromptFS, subscribeCategories,
@@ -104,8 +105,10 @@ const PromptContext = createContext<PromptContextType | undefined>(undefined);
 export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAdmin, isAuthor } = useAuth();
 
-  const [prompts, setPrompts] = useState<PromptItem[]>([]);
-  const [isLoadingPrompts, setIsLoadingPrompts] = useState(true);
+  const [prompts, setPrompts] = useState<PromptItem[]>(() =>
+    filterAndSanitizePrompts(INITIAL_PROMPTS)
+  );
+  const [isLoadingPrompts, setIsLoadingPrompts] = useState(false);
   const [categories, setCategoriesState] = useState<string[]>([...CANONICAL_CATEGORY_KEYS]);
   const [localFavorites, setLocalFavorites] = useState<Set<string>>(new Set());
   const [userLikes, setUserLikes] = useState<Set<string>>(new Set());
@@ -283,7 +286,8 @@ export const PromptProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     const unsub = subscribePrompts((items) => {
-      setPrompts(items.map(p => ({
+      const cleaned = filterAndSanitizePrompts(items.length > 0 ? items : INITIAL_PROMPTS);
+      setPrompts(cleaned.map(p => ({
         ...p,
         isFavorite: localFavorites.has(p.id),
         isLiked: userLikes.has(p.id),
