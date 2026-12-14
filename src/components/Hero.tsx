@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext';
 import { getPromptImages } from '../utils/images';
 import { copyToClipboard } from '../utils/clipboard';
 import { showToast } from './Toast';
-import { Marquee } from './Marquee';
 
 function isWideAspect(ar?: string): boolean {
   if (!ar) return false;
@@ -276,7 +275,6 @@ export const Hero: React.FC = () => {
         </div>
       </div>
     </section>
-    <Marquee />
     </>
   );
 };

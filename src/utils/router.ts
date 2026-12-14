@@ -10,15 +10,17 @@ export type AppRoute =
 
 const LEGAL_PAGES: readonly LegalPageKey[] = ['privacy', 'terms', 'dmca', 'contact'];
 
-/** Detects whether the app is mounted under /SecretPromts (GitHub Pages) or root (Firebase/local). */
+/** Detects whether the app is mounted under /SecretPrompts, legacy /SecretPromts, or root. */
 export function getRuntimeBasePath(): string {
   if (typeof window === 'undefined') return SITE_BASE_PATH;
   const pathname = window.location.pathname;
-  if (pathname === SITE_BASE_PATH || pathname.startsWith(`${SITE_BASE_PATH}/`)) {
-    return SITE_BASE_PATH;
-  }
-  if (pathname.toLowerCase().startsWith(`${SITE_BASE_PATH.toLowerCase()}/`) || pathname.toLowerCase() === SITE_BASE_PATH.toLowerCase()) {
-    return pathname.slice(0, SITE_BASE_PATH.length);
+  for (const candidate of [SITE_BASE_PATH, '/SecretPromts']) {
+    if (pathname === candidate || pathname.startsWith(`${candidate}/`)) {
+      return candidate;
+    }
+    if (pathname.toLowerCase().startsWith(`${candidate.toLowerCase()}/`) || pathname.toLowerCase() === candidate.toLowerCase()) {
+      return pathname.slice(0, candidate.length);
+    }
   }
   return '';
 }

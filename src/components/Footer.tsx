@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Download, ShieldAlert, Mail } from 'lucide-react';
+import { Download, ShieldAlert, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePrompts } from '../context/PromptContext';
 import { CANONICAL_CATEGORIES, OWNER_EMAIL } from '../data/taxonomy';
@@ -140,13 +140,15 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] text-zinc-500 text-center sm:text-left">
-            &copy; {new Date().getFullYear()} SecretPrompts. {t('footerRights')}
+          <p className="text-xs text-zinc-400 text-center sm:text-left">
+            &copy; {new Date().getFullYear()} SecretPrompts by{' '}
+            <a href="https://nrnworld.one/" className="text-blue-400 hover:text-blue-300 underline">nRnWorld</a>. {t('footerRights')}
           </p>
-          <div className="flex items-center gap-1 text-[10px] text-zinc-500">
-            <span>{t('builtWith')}</span>
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            <span>React &amp; Tailwind CSS</span>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-400">
+            <a href="https://nrnworld.one/about/" className="hover:text-white transition-colors">About nRnWorld</a>
+            <a href="https://nrnworld.one/guides/" className="hover:text-white transition-colors">Guides</a>
+            <a href="https://nrnworld.one/terms/" className="hover:text-white transition-colors">Site Terms</a>
+            <a href="https://nrnworld.one/privacy/" className="hover:text-white transition-colors">Site Privacy</a>
           </div>
         </div>
       </div>
